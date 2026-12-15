@@ -120,11 +120,12 @@ ${t.items.map((it, i) => `<div class="card"><div class="row"><b class="grow">${e
 
 V.picker = () => {
   const list = [...EXERCISES, ...state.custom.filter(e => !e.hidden)].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  const groups = [...Object.keys(MUSCLES), ''].map(g => [g, list.filter(e => (MUSCLES[e.primary[0]] ? e.primary[0] : '') === g)]).filter(([, es]) => es.length);
   return `<div class="top"><button class="link" data-act="pickBack">‹ Retour</button></div><h1>Ajouter un exercice</h1>
 <input type="search" id="q" placeholder="Rechercher (nom ou muscle)" autocomplete="off" aria-label="Rechercher">
-<div id="plist">${[...Object.keys(MUSCLES), ''].map(g => {
-    const es = list.filter(e => (MUSCLES[e.primary[0]] ? e.primary[0] : '') === g);
-    return es.length ? `<section class="grp"><h2>${g ? MUSCLES[g] : 'Autres'}</h2>${es.map(e => `<button class="item pic" data-act="pickEx" data-id="${esc(e.id)}" data-s="${esc(norm(`${e.name} ${muscles(e.primary)}`))}">${pic(e.id, 'thumb', false)}<span class="grow"><b>${esc(e.name)}</b><small>${muscles(e.primary)}</small></span></button>`).join('')}</section>` : '';
+<div class="fchips" role="group" aria-label="Filtrer par muscle"><button data-act="pgrp" data-g="" aria-pressed="true">Tout</button>${groups.map(([g]) => `<button data-act="pgrp" data-g="${g || 'autres'}" aria-pressed="false">${g ? MUSCLES[g] : 'Autres'}</button>`).join('')}</div>
+<div id="plist">${groups.map(([g, es]) => {
+    return `<section class="grp" data-g="${g || 'autres'}"><h2>${g ? MUSCLES[g] : 'Autres'}</h2>${es.map(e => `<button class="item pic" data-act="pickEx" data-id="${esc(e.id)}" data-s="${esc(norm(`${e.name} ${muscles(e.primary)}`))}">${pic(e.id, 'thumb', false)}<span class="grow"><b>${esc(e.name)}</b><small>${muscles(e.primary)}</small></span></button>`).join('')}</section>`;
   }).join('')}</div>
 <button class="ghost" data-act="go" data-v="exform">+ Créer un exercice</button>`;
 };
@@ -142,14 +143,16 @@ V.exform = () => {
 V.session = () => {
   const c = state.current;
   if (!c) return V.home();
-  return `<div class="top row"><div class="grow"><h1>${esc(c.name)}</h1><small id="elapsed">${dur(Date.now() - c.start)}</small></div><button class="primary sm" data-act="finish">Terminer</button></div>
+  const fin = c.exercises.filter(e => e.sets.length && e.sets.every(s => s.done)).length;
+  const ce = c.exercises.findIndex(e => e.sets.some(s => !s.done)), cs = ce < 0 ? -1 : c.exercises[ce].sets.findIndex(s => !s.done);
+  return `<div class="top row shead">${ring(c.exercises.length ? fin / c.exercises.length : 0, `${fin}/${c.exercises.length}`)}<div class="grow"><h1>${esc(c.name)}</h1><small id="elapsed">${dur(Date.now() - c.start)}</small></div><button class="primary sm" data-act="finish">Terminer</button></div>
 ${'wakeLock' in navigator ? '' : '<p class="hint">Astuce : règle « Verrouillage auto » sur « Jamais » pendant ta séance pour garder le chrono à l\'écran.</p>'}
 ${c.exercises.map((e, ei) => {
     const last = summary(lastSets(e.ex, state.sessions));
     const goal = e.target ? ` · objectif ${e.target.sets}×${e.target.repsMin}–${e.target.repsMax}` : '';
     return `<div class="card"><div class="row">${pic(e.ex, 'thumb', true)}<button class="link grow left" data-act="exView" data-id="${esc(e.ex)}"><b>${esc(exName(e.ex))}</b></button><button class="icon danger" data-act="exRemove" data-ei="${ei}" aria-label="Retirer l'exercice">✕</button></div>
 <small>${last ? `Dernière fois : ${esc(last)}` : 'Première fois'}${goal}</small>
-${e.sets.map((s, si) => `<div class="set${s.done ? ' done' : ''}" data-ei="${ei}" data-si="${si}"><span class="n">${si + 1}</span>
+${e.sets.map((s, si) => `<div class="set${s.done ? ' done' : ''}${ei === ce && si === cs ? ' cur' : ''}" data-ei="${ei}" data-si="${si}"><span class="n">${si + 1}</span>
 <label class="f"><input inputmode="decimal" data-ch="set" data-k="w" value="${esc(inW(s.w))}" placeholder="0" aria-label="Poids série ${si + 1}"><span>kg</span></label>
 <label class="f"><input inputmode="numeric" data-ch="set" data-k="r" value="${esc(s.r)}" aria-label="Répétitions série ${si + 1}"><span>reps</span></label>
 <button class="icon" data-act="setDel" aria-label="Supprimer la série ${si + 1}">✕</button>
@@ -223,9 +226,9 @@ V.body = () => {
   const lv = Object.fromEntries(Object.keys(MUSCLES).map(m => [m, level(sc[m] ?? 0)]));
   const least = Object.keys(MUSCLES).sort((a, b) => (sc[a] ?? 0) - (sc[b] ?? 0)).slice(0, 3);
   return `<h1>Corps</h1><p class="muted">Séries des 7 derniers jours (muscle principal 1, secondaire 0,5)</p>
+<div class="seg" role="group" aria-label="Côté du corps"><button data-act="side" data-s="front" aria-pressed="${ui.side !== 'back'}">Face</button><button data-act="side" data-s="back" aria-pressed="${ui.side === 'back'}">Dos</button></div>
 <div class="flipwrap"><div class="flip${ui.side === 'back' ? ' back' : ''}" id="flip"><div class="face">${bodySVG('front', lv)}</div><div class="face b">${bodySVG('back', lv)}</div></div></div>
 <p id="mi" class="mi muted">Touche un muscle pour voir le détail</p>
-<button class="ghost" data-act="flip" id="flipBtn">↻ ${ui.side === 'back' ? 'Voir la face' : 'Voir le dos'}</button>
 <div class="legend"><span><i class="l0"></i>0</span><span><i class="l1"></i>moins de 4</span><span><i class="l2"></i>4–9</span><span><i class="l3"></i>10–14</span><span><i class="l4"></i>15 et +</span></div>
 <h2>Les moins travaillés</h2>
 ${least.map(m => `<div class="card row"><span class="grow">${MUSCLES[m]}</span><b>${fmt1(sc[m] ?? 0)} série${(sc[m] ?? 0) > 1 ? 's' : ''}</b></div>`).join('')}`;
@@ -407,10 +410,14 @@ const A = {
     if (!confirm('Supprimer définitivement cette séance ?')) return;
     state.sessions = state.sessions.filter(s => s.id !== ui.id); persist(); go('history');
   },
-  flip: () => {
-    ui.side = ui.side === 'back' ? 'front' : 'back';
-    $('flip').classList.toggle('back', ui.side === 'back');
-    $('flipBtn').textContent = `↻ ${ui.side === 'back' ? 'Voir la face' : 'Voir le dos'}`;
+  side: d => {
+    ui.side = d.s;
+    $('flip').classList.toggle('back', d.s === 'back');
+    for (const b of document.querySelectorAll('.seg button')) b.setAttribute('aria-pressed', b.dataset.s === d.s);
+  },
+  pgrp: (d, el) => {
+    for (const b of document.querySelectorAll('.fchips button')) b.setAttribute('aria-pressed', b === el);
+    filterPicker();
   },
   setHeight: () => {
     const v = num($('hIn').value);
@@ -461,6 +468,13 @@ async function importFile(file) {
   }
 }
 
+// Picker: search text and muscle chip combine; a group with nothing left is hidden.
+function filterPicker() {
+  const q = norm($('q').value.trim()), g = document.querySelector('.fchips [aria-pressed="true"]')?.dataset.g ?? '';
+  for (const b of document.querySelectorAll('#plist .item')) b.hidden = !b.dataset.s.includes(q);
+  for (const s of document.querySelectorAll('#plist .grp')) s.hidden = (g && s.dataset.g !== g) || !s.querySelector('.item:not([hidden])');
+}
+
 const CH = {
   goal: el => { el.value = state.goal = goalOf({ goal: el.value }); },
   set: el => { const [, ei, si] = rowOf(el); const s = cur().exercises[ei].sets[si]; s[el.dataset.k] = el.dataset.k === 'r' ? Math.round(num(el.value)) : num(el.value); },
@@ -493,10 +507,7 @@ document.addEventListener('change', e => {
   if (el.dataset.ch) { CH[el.dataset.ch](el); persist(); } // no re-render: keeps the keyboard on the next field
 });
 document.addEventListener('input', e => {
-  if (e.target.id !== 'q') return;
-  const q = norm(e.target.value.trim());
-  for (const b of document.querySelectorAll('#plist .item')) b.hidden = !b.dataset.s.includes(q);
-  for (const g of document.querySelectorAll('#plist .grp')) g.hidden = !g.querySelector('.item:not([hidden])');
+  if (e.target.id === 'q') filterPicker();
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wake(!!state.current); tick(); } });
 

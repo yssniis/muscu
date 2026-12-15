@@ -163,3 +163,20 @@ details summary::-webkit-details-marker { display: none; }
 .next .mv-load { fill: #fff; stroke: #000; stroke-width: 1.5; } .next .mv-lever { stroke: #fff; }
 .play { position: absolute; right: 16px; bottom: 16px; width: 60px; height: 60px; border-radius: 50%; background: #000; display: grid; place-items: center; }
 .play svg { width: 26px; height: 26px; margin-left: 3px; fill: var(--ac); }
+
+/* Session header, current set */
+.shead { gap: 12px; }
+.shead .ring { width: 58px; height: 58px; }
+.shead h1 { margin: 0 0 4px; }
+.set.cur .n { position: relative; color: transparent; }
+.set.cur .n::after { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--ac); }
+
+/* Picker muscle filter */
+.fchips { display: flex; gap: 8px; overflow-x: auto; margin: 12px -16px 4px; padding: 2px 16px; scrollbar-width: none; }
+.fchips::-webkit-scrollbar { display: none; }
+.fchips button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.fchips [aria-pressed="true"], .seg [aria-pressed="true"] { background: var(--ac); color: var(--on-ac); }
+
+/* Body: front / back switch */
+.seg { display: flex; max-width: 260px; margin: 14px auto 6px; padding: 4px; border-radius: 999px; background: var(--card); }
+.seg button { flex: 1; min-height: 44px; border-radius: 999px; color: var(--mu); font-weight: 600; }
