@@ -73,7 +73,7 @@ ${c ? `<button class="banner" data-act="go" data-v="session">▶ Reprendre « ${
 ${late ? `<button class="banner warn" data-act="export">Sauvegarde ${lb ? `il y a ${Math.floor((Date.now() - lb) / DAY)} jours` : 'jamais faite'} — exporter maintenant</button>` : ''}
 <button class="big" data-act="start">Séance libre</button>
 <h2>Mes séances</h2>
-${state.templates.map(t => `<div class="card row"><button class="grow left" data-act="start" data-id="${t.id}"><b>${esc(t.name)}</b><small>${t.items.length} exercice${t.items.length > 1 ? 's' : ''}</small></button><button class="icon" data-act="editTpl" data-id="${t.id}" aria-label="Modifier ${esc(t.name)}">✎</button></div>`).join('')
+${state.templates.map(t => `<div class="card row"><button class="grow left" data-act="start" data-id="${esc(t.id)}"><b>${esc(t.name)}</b><small>${t.items.length} exercice${t.items.length > 1 ? 's' : ''}</small></button><button class="icon" data-act="editTpl" data-id="${esc(t.id)}" aria-label="Modifier ${esc(t.name)}">✎</button></div>`).join('')
   || '<p class="muted">Aucune séance enregistrée. Crée la tienne ou ajoute un programme ci-dessous.</p>'}
 <button class="ghost" data-act="newTpl">+ Nouvelle séance</button>
 <h2>Programmes</h2>
@@ -90,7 +90,7 @@ ${t.items.map((it, i) => `<div class="card"><div class="row"><b class="grow">${e
 <button class="icon" data-act="tplMove" data-i="${i}" data-d="1" aria-label="Descendre">↓</button>
 <button class="icon danger" data-act="tplDel" data-i="${i}" aria-label="Retirer">✕</button></div>
 <div class="row nums">${[['sets', 'Séries'], ['repsMin', 'Reps min'], ['repsMax', 'Reps max']].map(([k, l]) =>
-    `<label>${l}<input inputmode="numeric" data-ch="tplItem" data-i="${i}" data-k="${k}" value="${it[k]}"></label>`).join('')}</div></div>`).join('')}
+    `<label>${l}<input inputmode="numeric" data-ch="tplItem" data-i="${i}" data-k="${k}" value="${esc(it[k])}"></label>`).join('')}</div></div>`).join('')}
 <button class="ghost" data-act="pick" data-mode="tpl">+ Ajouter un exercice</button>
 <button class="big" data-act="go" data-v="home">Terminé</button>
 <button class="danger-btn" data-act="delTpl">Supprimer cette séance</button>`;
@@ -100,7 +100,7 @@ V.picker = () => {
   const list = [...EXERCISES, ...state.custom.filter(e => !e.hidden)].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   return `<div class="top"><button class="link" data-act="pickBack">‹ Retour</button></div><h1>Ajouter un exercice</h1>
 <input type="search" id="q" placeholder="Rechercher (nom ou muscle)" autocomplete="off" aria-label="Rechercher">
-<div id="plist">${list.map(e => `<button class="item" data-act="pickEx" data-id="${e.id}" data-s="${esc(norm(`${e.name} ${muscles(e.primary)}`))}"><b>${esc(e.name)}</b><small>${muscles(e.primary)}</small></button>`).join('')}</div>
+<div id="plist">${list.map(e => `<button class="item" data-act="pickEx" data-id="${esc(e.id)}" data-s="${esc(norm(`${e.name} ${muscles(e.primary)}`))}"><b>${esc(e.name)}</b><small>${muscles(e.primary)}</small></button>`).join('')}</div>
 <button class="ghost" data-act="go" data-v="exform">+ Créer un exercice</button>`;
 };
 
@@ -122,11 +122,11 @@ ${'wakeLock' in navigator ? '' : '<p class="hint">Astuce : règle « Verrouillag
 ${c.exercises.map((e, ei) => {
     const last = summary(lastSets(e.ex, state.sessions));
     const goal = e.target ? ` · objectif ${e.target.sets}×${e.target.repsMin}–${e.target.repsMax}` : '';
-    return `<div class="card"><div class="row"><button class="link grow left" data-act="exView" data-id="${e.ex}"><b>${esc(exName(e.ex))}</b></button><button class="icon danger" data-act="exRemove" data-ei="${ei}" aria-label="Retirer l'exercice">✕</button></div>
-<small>${last ? `Dernière fois : ${last}` : 'Première fois'}${goal}</small>
+    return `<div class="card"><div class="row"><button class="link grow left" data-act="exView" data-id="${esc(e.ex)}"><b>${esc(exName(e.ex))}</b></button><button class="icon danger" data-act="exRemove" data-ei="${ei}" aria-label="Retirer l'exercice">✕</button></div>
+<small>${last ? `Dernière fois : ${esc(last)}` : 'Première fois'}${goal}</small>
 ${e.sets.map((s, si) => `<div class="set${s.done ? ' done' : ''}" data-ei="${ei}" data-si="${si}"><span class="n">${si + 1}</span>
-<label class="f"><input inputmode="decimal" data-ch="set" data-k="w" value="${inW(s.w)}" placeholder="0" aria-label="Poids série ${si + 1}"><span>kg</span></label>
-<label class="f"><input inputmode="numeric" data-ch="set" data-k="r" value="${s.r}" aria-label="Répétitions série ${si + 1}"><span>reps</span></label>
+<label class="f"><input inputmode="decimal" data-ch="set" data-k="w" value="${esc(inW(s.w))}" placeholder="0" aria-label="Poids série ${si + 1}"><span>kg</span></label>
+<label class="f"><input inputmode="numeric" data-ch="set" data-k="r" value="${esc(s.r)}" aria-label="Répétitions série ${si + 1}"><span>reps</span></label>
 <button class="icon" data-act="setDel" aria-label="Supprimer la série ${si + 1}">✕</button>
 <button class="check" data-act="setDone" aria-label="${s.done ? 'Annuler' : 'Valider'} la série ${si + 1}">${s.done ? '✓' : ''}</button></div>`).join('')}
 <button class="ghost sm" data-act="setAdd" data-ei="${ei}">+ Série</button></div>`;
@@ -156,9 +156,9 @@ V.history = () => {
 <h2>Séances par semaine</h2>${barChart(w.map(x => ({ label: lab(x), value: x.sessions })))}
 <h2>Volume par semaine</h2>${barChart(w.map(x => ({ label: lab(x), value: x.volume, text: x.volume >= 1000 ? `${fmt1(x.volume / 1000)} t` : Math.round(x.volume) })))}
 <h2>Séances</h2>
-${list.map(s => { const st = sessionStats(s); return `<button class="item" data-act="go" data-v="detail" data-id="${s.id}"><b>${esc(s.name)}</b><small>${date(s.start)} · ${dur(st.duration)} · ${st.sets} séries · ${kg(st.volume)}</small></button>`; }).join('')
+${list.map(s => { const st = sessionStats(s); return `<button class="item" data-act="go" data-v="detail" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><small>${date(s.start)} · ${dur(st.duration)} · ${st.sets} séries · ${kg(st.volume)}</small></button>`; }).join('')
   || '<p class="muted">Aucune séance pour l\'instant.</p>'}
-${ids.length ? `<h2>Par exercice</h2>${ids.map(id => `<button class="item" data-act="exView" data-id="${id}"><b>${esc(exName(id))}</b></button>`).join('')}` : ''}`;
+${ids.length ? `<h2>Par exercice</h2>${ids.map(id => `<button class="item" data-act="exView" data-id="${esc(id)}"><b>${esc(exName(id))}</b></button>`).join('')}` : ''}`;
 };
 
 V.detail = () => {
@@ -167,10 +167,10 @@ V.detail = () => {
   const st = sessionStats(s);
   return `${back('history', 'Historique')}<h1>${esc(s.name)}</h1>
 <p class="muted">${date(s.start)} · ${dur(st.duration)} · ${st.sets} séries · ${kg(st.volume)}</p>
-${s.exercises.map((e, ei) => `<div class="card"><button class="link left" data-act="exView" data-id="${e.ex}"><b>${esc(exName(e.ex))}</b></button>
+${s.exercises.map((e, ei) => `<div class="card"><button class="link left" data-act="exView" data-id="${esc(e.ex)}"><b>${esc(exName(e.ex))}</b></button>
 ${e.sets.map((x, si) => `<div class="set past done"><span class="n">${si + 1}</span>
-<label class="f"><input inputmode="decimal" data-ch="past" data-ei="${ei}" data-si="${si}" data-k="w" value="${inW(x.w)}" aria-label="Poids"><span>kg</span></label>
-<label class="f"><input inputmode="numeric" data-ch="past" data-ei="${ei}" data-si="${si}" data-k="r" value="${x.r}" aria-label="Répétitions"><span>reps</span></label></div>`).join('')}</div>`).join('')}
+<label class="f"><input inputmode="decimal" data-ch="past" data-ei="${ei}" data-si="${si}" data-k="w" value="${esc(inW(x.w))}" aria-label="Poids"><span>kg</span></label>
+<label class="f"><input inputmode="numeric" data-ch="past" data-ei="${ei}" data-si="${si}" data-k="r" value="${esc(x.r)}" aria-label="Répétitions"><span>reps</span></label></div>`).join('')}</div>`).join('')}
 <button class="danger-btn" data-act="delSession">Supprimer la séance</button>`;
 };
 
@@ -186,8 +186,8 @@ V.exercise = () => {
 ${ex ? `<p class="muted">${muscles(ex.primary)}${ex.secondary.length ? ` · aussi : ${muscles(ex.secondary)}` : ''}</p>` : ''}
 ${rec !== null ? `<div class="stats"><div><b>${kind === 'w' ? `${fmt1(rec)} kg` : rec}</b><small>${kind === 'w' ? 'Record (1RM estimé)' : 'Record (répétitions)'}</small></div><div><b>${bests.length}</b><small>Séances</small></div></div>` : ''}
 ${pts.length ? `<h2>${kind === 'w' ? '1RM estimé par séance' : 'Répétitions max par séance'}</h2>${lineChart(pts, { unit: kind === 'w' ? ' kg' : '' })}` : '<p class="muted">Pas encore de séance avec cet exercice.</p>'}
-${ex ? `<label>Repos par défaut (secondes)<input inputmode="numeric" data-ch="exRest" value="${ex.rest}"></label>` : ''}
-${recent.length ? `<h2>Dernières séances</h2>${recent.map(({ s }) => `<div class="card row"><span class="grow">${date(s.start)}</span><span>${summary(setsOf(s, id).filter(x => x.done))}</span></div>`).join('')}` : ''}`;
+${ex ? `<label>Repos par défaut (secondes)<input inputmode="numeric" data-ch="exRest" value="${esc(ex.rest)}"></label>` : ''}
+${recent.length ? `<h2>Dernières séances</h2>${recent.map(({ s }) => `<div class="card row"><span class="grow">${date(s.start)}</span><span>${esc(summary(setsOf(s, id).filter(x => x.done)))}</span></div>`).join('')}` : ''}`;
 };
 
 const scores = () => muscleScores(state.sessions, Date.now(), id => getEx(state, id));
@@ -222,21 +222,21 @@ ${last ? `<div class="stats"><div><b>${fmt1(last.weight)} kg</b><small>Poids</sm
 ${ms.length ? `<h2>Poids</h2>${lineChart(ms.map(m => ({ x: dayMs(m.date), y: m.weight })), { unit: ' kg' })}` : ''}
 ${ms.length && h ? `<h2>IMC</h2>${lineChart(ms.map(m => ({ x: dayMs(m.date), y: r1(bmi(m.weight, h)) })), { bands: [18.5, 25, 30] })}` : ''}
 ${waist.length ? `<h2>Tour de taille</h2>${lineChart(waist.map(m => ({ x: dayMs(m.date), y: m.waist })), { unit: ' cm' })}` : ''}
-${ms.length ? `<h2>Historique</h2>${[...ms].reverse().map(m => `<div class="card row"><span class="grow">${new Date(dayMs(m.date)).toLocaleDateString('fr-FR')}</span><span>${fmt1(m.weight)} kg${m.waist ? ` · ${fmt1(m.waist)} cm` : ''}</span><button class="icon danger" data-act="delMeasure" data-id="${m.id}" aria-label="Supprimer la mesure">✕</button></div>`).join('')}` : ''}`;
+${ms.length ? `<h2>Historique</h2>${[...ms].reverse().map(m => `<div class="card row"><span class="grow">${new Date(dayMs(m.date)).toLocaleDateString('fr-FR')}</span><span>${fmt1(m.weight)} kg${m.waist ? ` · ${fmt1(m.waist)} cm` : ''}</span><button class="icon danger" data-act="delMeasure" data-id="${esc(m.id)}" aria-label="Supprimer la mesure">✕</button></div>`).join('')}` : ''}`;
 };
 
 V.settings = () => {
   const lb = state.lastBackup;
   const custom = state.custom.filter(e => !e.hidden);
   return `<h1>Réglages</h1>
-<label>Taille (cm)<input inputmode="numeric" data-ch="height" value="${state.height ?? ''}"></label>
+<label>Taille (cm)<input inputmode="numeric" data-ch="height" value="${esc(state.height ?? '')}"></label>
 <h2>Sauvegarde</h2>
 <p class="muted">Tes données restent sur ce téléphone, rien n'est envoyé en ligne. Si tu supprimes l'app de l'écran d'accueil, elles sont effacées : exporte-les régulièrement dans Fichiers ou iCloud.</p>
 <p>Dernière sauvegarde : <b>${lb ? date(lb) : 'jamais'}</b></p>
 <button class="primary" data-act="export">Exporter mes données</button>
 <label class="ghost filebtn">Importer une sauvegarde<input type="file" id="imp" class="vh" accept=".json,application/json"></label>
 <h2>Mes exercices</h2>
-${custom.map(e => `<div class="card row"><span class="grow">${esc(e.name)}<small>${muscles(e.primary)}</small></span><button class="icon danger" data-act="hideEx" data-id="${e.id}" aria-label="Supprimer ${esc(e.name)}">✕</button></div>`).join('') || '<p class="muted">Aucun exercice perso.</p>'}
+${custom.map(e => `<div class="card row"><span class="grow">${esc(e.name)}<small>${muscles(e.primary)}</small></span><button class="icon danger" data-act="hideEx" data-id="${esc(e.id)}" aria-label="Supprimer ${esc(e.name)}">✕</button></div>`).join('') || '<p class="muted">Aucun exercice perso.</p>'}
 <button class="ghost" data-act="go" data-v="exform">+ Exercice perso</button>
 <p class="muted small">${EXERCISES.length} exercices intégrés · Muscu</p>`;
 };
