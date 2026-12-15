@@ -51,14 +51,15 @@ export function prefill(exId, index, history, item) {
   return ls.length ? { ...ls[Math.min(index, ls.length - 1)] } : { w: '', r: item?.repsMin ?? 10 };
 }
 
-const fmtW = w => (w === 0 ? 'PDC' : `${w} kg`);
+const fr = n => String(n).replace('.', ',');
+const fmtW = w => (w === 0 ? 'PDC' : `${fr(w)} kg`);
 
 export function summary(sets) {
   if (!sets.length) return '';
   const uniform = sets.every(s => s.w === sets[0].w && s.r === sets[0].r);
   return uniform
     ? `${sets.length}×${sets[0].r} @ ${fmtW(sets[0].w)}`
-    : sets.map(s => `${s.w === 0 ? 'PDC' : s.w}×${s.r}`).join(', ');
+    : sets.map(s => `${s.w === 0 ? 'PDC' : fr(s.w)}×${s.r}`).join(', ');
 }
 
 export function muscleScores(history, now, getEx) {

@@ -109,3 +109,8 @@ test('restLeft rounds up and never goes negative', () => {
   assert.equal(restLeft(now - 5000, now), 0);
   assert.equal(restLeft(undefined, now), 0);
 });
+
+test('summary writes decimals with a French comma', () => {
+  assert.equal(summary([{ w: 62.5, r: 8 }, { w: 60, r: 10 }]), '62,5×8, 60×10');
+  assert.equal(summary([{ w: 62.5, r: 8 }, { w: 62.5, r: 8 }]), '2×8 @ 62,5 kg');
+});

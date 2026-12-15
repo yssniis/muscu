@@ -40,3 +40,14 @@ test('barChart handles all zeros', () => {
 test('charts escape labels', () => {
   assert.doesNotMatch(barChart([{ label: '<b>', value: 1 }]), /<b>/);
 });
+
+test('barChart shows an optional display text instead of the raw value', () => {
+  assert.match(barChart([{ label: 'a', value: 12500, text: '12,5 t' }]), /12,5 t/);
+});
+
+test('chart numbers use a French decimal comma', () => {
+  const svg = lineChart([{ x: 1, y: 82.4 }, { x: 2, y: 80 }], { unit: ' kg' });
+  assert.match(svg, /80 kg/);
+  assert.match(svg, />\d+,\d</);
+  assert.doesNotMatch(svg, />\d+\.\d/);
+});
