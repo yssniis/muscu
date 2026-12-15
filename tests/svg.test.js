@@ -1,0 +1,42 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { bodySVG, FRONT, BACK } from '../js/body.js';
+import { lineChart, barChart } from '../js/charts.js';
+import { MUSCLES } from '../js/data.js';
+
+test('front and back together show all 16 muscles', () => {
+  assert.deepEqual(new Set([...FRONT, ...BACK]), new Set(Object.keys(MUSCLES)));
+});
+
+test('every muscle of a side is a tappable path with its level class', () => {
+  for (const [side, list] of [['front', FRONT], ['back', BACK]]) {
+    const svg = bodySVG(side, {});
+    for (const m of list) assert.match(svg, new RegExp(`data-m="${m}" class="m l0"`), `${side} ${m}`);
+  }
+  assert.match(bodySVG('front', { pecs: 3 }), /data-m="pecs" class="m l3"/);
+  assert.doesNotMatch(bodySVG('front', {}), /data-m="lats"/);
+});
+
+test('lineChart: empty gives nothing, one point gives a dot, flat data has no NaN', () => {
+  assert.equal(lineChart([], {}), '');
+  assert.match(lineChart([{ x: 1, y: 80 }], {}), /<circle/);
+  const flat = lineChart([{ x: 1, y: 80 }, { x: 2, y: 80 }], {});
+  assert.match(flat, /<polyline/);
+  assert.doesNotMatch(flat, /NaN|Infinity/);
+});
+
+test('lineChart draws requested bands inside the range', () => {
+  const svg = lineChart([{ x: 1, y: 22 }, { x: 2, y: 27 }], { bands: [18.5, 25, 30] });
+  assert.match(svg, /class="band"/);
+  assert.doesNotMatch(svg, /NaN/);
+});
+
+test('barChart handles all zeros', () => {
+  const svg = barChart([{ label: 'a', value: 0 }, { label: 'b', value: 0 }]);
+  assert.match(svg, /<svg/);
+  assert.doesNotMatch(svg, /NaN|Infinity/);
+});
+
+test('charts escape labels', () => {
+  assert.doesNotMatch(barChart([{ label: '<b>', value: 1 }]), /<b>/);
+});
