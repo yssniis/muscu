@@ -1,0 +1,111 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { num, e1rm, best, sessionStats, records, lastSets, prefill, summary, muscleScores, level, bmi, weekly, restLeft } from '../js/logic.js';
+
+const DAY = 86400000;
+const now = new Date(2026, 11, 15, 12).getTime();
+const sess = (ex, sets, start, end = start + 3600000) => ({ id: String(start), name: 'S', start, end, exercises: [{ ex, sets }] });
+const done = (w, r) => ({ w, r, done: true });
+const past60 = sess('bench', [done(60, 10), done(60, 10)], now - 3 * DAY);
+const today65 = sess('bench', [done(65, 10)], now);
+
+test('num reads French decimal comma and never returns NaN', () => {
+  assert.equal(num('62,5'), 62.5);
+  assert.equal(num('80'), 80);
+  assert.equal(num(12), 12);
+  assert.equal(num(''), 0);
+  assert.equal(num('abc'), 0);
+  assert.equal(num(undefined), 0);
+});
+
+test('e1rm uses Epley', () => {
+  assert.equal(e1rm(100, 10), 100 * (1 + 10 / 30));
+});
+
+test('best: weighted e1rm, bodyweight max reps, undone sets ignored', () => {
+  assert.deepEqual(best([done(0, 12), done(0, 15)]), { kind: 'r', value: 15 });
+  assert.deepEqual(best([done(60, 10), done(70, 5)]), { kind: 'w', value: e1rm(70, 5) });
+  assert.equal(best([{ w: 50, r: 5, done: false }]), null);
+  assert.equal(best([]), null);
+});
+
+test('sessionStats counts done sets only', () => {
+  assert.deepEqual(
+    sessionStats({ start: 0, end: 3600000, exercises: [{ ex: 'bench', sets: [done(60, 10), { w: 60, r: 8, done: false }] }] }),
+    { duration: 3600000, sets: 1, volume: 600 });
+});
+
+test('records: beating a previous best counts, first time does not', () => {
+  const r = records(today65, [past60]);
+  assert.equal(r.length, 1);
+  assert.equal(r[0].ex, 'bench');
+  assert.equal(r[0].kind, 'w');
+  assert.equal(r[0].previous, e1rm(60, 10));
+  assert.deepEqual(records(today65, []), []);
+  assert.deepEqual(records(sess('bench', [done(50, 10)], now), [past60]), []);
+});
+
+test('records ignore the session itself when it is already in history', () => {
+  assert.equal(records(today65, [past60, today65]).length, 1);
+});
+
+test('lastSets returns done sets of the most recent session with the exercise', () => {
+  const older = sess('bench', [done(50, 10)], now - 9 * DAY);
+  assert.deepEqual(lastSets('bench', [older, past60]), [{ w: 60, r: 10 }, { w: 60, r: 10 }]);
+  assert.deepEqual(lastSets('squat', [past60]), []);
+});
+
+test('prefill: same index, extra index takes last set, no history uses template reps', () => {
+  assert.deepEqual(prefill('bench', 0, [past60], null), { w: 60, r: 10 });
+  assert.deepEqual(prefill('bench', 5, [past60], null), { w: 60, r: 10 });
+  assert.deepEqual(prefill('squat', 0, [], { repsMin: 8 }), { w: '', r: 8 });
+  assert.deepEqual(prefill('squat', 0, [], null), { w: '', r: 10 });
+});
+
+test('summary formats uniform and mixed sets', () => {
+  assert.equal(summary([{ w: 70, r: 8 }, { w: 70, r: 8 }, { w: 70, r: 8 }]), '3×8 @ 70 kg');
+  assert.equal(summary([{ w: 70, r: 8 }, { w: 65, r: 10 }]), '70×8, 65×10');
+  assert.equal(summary([{ w: 0, r: 12 }, { w: 0, r: 12 }]), '2×12 @ PDC');
+  assert.equal(summary([]), '');
+});
+
+test('muscleScores: last 7 days, finished only, primary 1 secondary 0.5', () => {
+  const getEx = id => ({ bench: { primary: ['pecs'], secondary: ['triceps'] } })[id];
+  const recent = sess('bench', [done(60, 10), done(60, 10), done(60, 10), done(60, 10), { w: 60, r: 10, done: false }], now - 2 * DAY);
+  const old = sess('bench', [done(60, 10), done(60, 10), done(60, 10)], now - 10 * DAY);
+  const unfinished = { ...sess('bench', [done(60, 10)], now - DAY), end: null };
+  assert.deepEqual(muscleScores([recent, old, unfinished], now, getEx), { pecs: 4, triceps: 2 });
+  assert.deepEqual(muscleScores([], now, getEx), {});
+});
+
+test('muscleScores skips exercises that no longer resolve', () => {
+  assert.deepEqual(muscleScores([sess('gone', [done(10, 10)], now - DAY)], now, () => undefined), {});
+});
+
+test('level thresholds 0 / <4 / 4-9 / 10-14 / 15+', () => {
+  assert.deepEqual([0, 0.5, 3.5, 4, 9.5, 10, 14.5, 15, 30].map(level), [0, 1, 1, 2, 2, 3, 3, 4, 4]);
+});
+
+test('bmi', () => {
+  assert.equal(Math.round(bmi(80, 180) * 10) / 10, 24.7);
+  assert.equal(bmi(80, null), null);
+  assert.equal(bmi(80, 0), null);
+});
+
+test('weekly returns n Monday-start weeks oldest first with counts and volume', () => {
+  const w = weekly([], now);
+  assert.equal(w.length, 8);
+  assert.ok(w.every(x => x.sessions === 0 && x.volume === 0));
+  const last = w[7];
+  assert.equal(new Date(last.start).getDay(), 1);
+  assert.ok(last.start <= now && now - last.start < 7 * DAY);
+  const filled = weekly([today65, past60], now, 2);
+  assert.equal(filled.reduce((a, x) => a + x.sessions, 0), 2);
+  assert.equal(filled.reduce((a, x) => a + x.volume, 0), 650 + 1200);
+});
+
+test('restLeft rounds up and never goes negative', () => {
+  assert.equal(restLeft(now + 1500, now), 2);
+  assert.equal(restLeft(now - 5000, now), 0);
+  assert.equal(restLeft(undefined, now), 0);
+});
