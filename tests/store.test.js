@@ -76,3 +76,12 @@ test('getEx: library rest, overrides, custom exercises default to 90 s', () => {
 test('uid is unique', () => {
   assert.notEqual(uid(), uid());
 });
+
+test('library covers gym machines and keeps every original id', () => {
+  const ORIGINAL = ['bench', 'db_bench', 'incline_bench', 'incline_db', 'decline_bench', 'fly', 'cable_fly', 'pec_deck', 'pushup', 'dips', 'ohp', 'db_shoulder_press', 'lateral_raise', 'front_raise', 'rear_delt_fly', 'face_pull', 'upright_row', 'shrug', 'pullup', 'chinup', 'lat_pulldown', 'barbell_row', 'db_row', 'seated_row', 'tbar_row', 'pullover', 'deadlift', 'back_extension', 'barbell_curl', 'db_curl', 'hammer_curl', 'preacher_curl', 'triceps_pushdown', 'skull_crusher', 'overhead_ext', 'close_grip_bench', 'wrist_curl', 'squat', 'front_squat', 'leg_press', 'hack_squat', 'lunge', 'bulgarian_split', 'leg_extension', 'rdl', 'stiff_leg_dl', 'leg_curl', 'hip_thrust', 'adductor_machine', 'abductor_machine', 'standing_calf', 'seated_calf', 'plank', 'side_plank', 'crunch', 'cable_crunch', 'leg_raise', 'ab_wheel', 'russian_twist'];
+  const ids = new Set(EXERCISES.map(e => e.id));
+  for (const id of ORIGINAL) assert.ok(ids.has(id), id);
+  assert.ok(EXERCISES.length >= 110, `${EXERCISES.length}`);
+  for (const id of ['chest_press_machine', 'shoulder_press_machine', 'row_machine', 'seated_leg_curl', 'assisted_pullup', 'ab_crunch_machine', 'glute_kickback_machine', 'smith_squat'])
+    assert.ok(ids.has(id), id);
+});
