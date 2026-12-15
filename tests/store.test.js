@@ -1,0 +1,78 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { MUSCLES, EXERCISES, PROGRAMS } from '../js/data.js';
+import { defaultState, validateImport, load, save, getEx, uid } from '../js/store.js';
+
+const memory = () => { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } }; };
+
+test('data: 16 muscles, exercises reference known muscles, ids unique', () => {
+  assert.equal(Object.keys(MUSCLES).length, 16);
+  assert.ok(EXERCISES.length >= 40);
+  assert.equal(new Set(EXERCISES.map(e => e.id)).size, EXERCISES.length);
+  for (const e of EXERCISES) {
+    assert.ok(e.primary.length, e.id);
+    for (const m of [...e.primary, ...e.secondary]) assert.ok(MUSCLES[m], `${e.id}: ${m}`);
+  }
+});
+
+test('data: every muscle is trained by at least one exercise', () => {
+  for (const m of Object.keys(MUSCLES)) assert.ok(EXERCISES.some(e => e.primary.includes(m)), m);
+});
+
+test('data: programs PPL, Haut/Bas, Full body with known exercises, 3 x 8-12', () => {
+  assert.deepEqual(PROGRAMS.map(p => p.templates.map(t => t.name)), [['Push', 'Pull', 'Legs'], ['Haut', 'Bas'], ['Full body']]);
+  for (const p of PROGRAMS) for (const t of p.templates) {
+    assert.equal(t.items.length, 6, t.name);
+    for (const it of t.items) {
+      assert.ok(EXERCISES.find(e => e.id === it.ex), it.ex);
+      assert.deepEqual([it.sets, it.repsMin, it.repsMax], [3, 8, 12]);
+    }
+  }
+});
+
+test('store: round-trip keeps a session in progress', () => {
+  const mem = memory();
+  const s = defaultState();
+  s.current = { id: 'x', name: 'Push', start: 1, end: null, exercises: [{ ex: 'bench', sets: [{ w: 60, r: 10, done: true }] }] };
+  assert.equal(save(s, mem), true);
+  assert.deepEqual(load(mem), s);
+});
+
+test('store: empty or corrupt storage gives the default state', () => {
+  const mem = memory();
+  assert.deepEqual(load(mem), defaultState());
+  mem.setItem('muscu', '{oops');
+  assert.deepEqual(load(mem), defaultState());
+  assert.equal(mem.getItem('muscu-unreadable'), '{oops');
+});
+
+test('store: save reports failure instead of throwing when storage is full', () => {
+  assert.equal(save(defaultState(), { setItem() { throw new Error('QuotaExceededError'); } }), false);
+});
+
+test('validateImport rejects garbage and keeps valid data', () => {
+  assert.throws(() => validateImport(null));
+  assert.throws(() => validateImport('x'));
+  assert.throws(() => validateImport({ version: 99 }));
+  assert.throws(() => validateImport({ version: 1, sessions: 'x' }));
+  assert.throws(() => validateImport({ version: 1, sessions: [{ start: 'a', exercises: [] }] }));
+  const s = defaultState();
+  s.sessions.push({ id: 'a', name: 'Push', start: 1, end: 2, exercises: [] });
+  assert.deepEqual(validateImport(JSON.parse(JSON.stringify(s))), s);
+  assert.deepEqual(validateImport({ version: 1 }), defaultState());
+});
+
+test('getEx: library rest, overrides, custom exercises default to 90 s', () => {
+  const s = defaultState();
+  assert.equal(getEx(s, 'bench').rest, 120);
+  s.rest.bench = 150;
+  assert.equal(getEx(s, 'bench').rest, 150);
+  s.custom.push({ id: 'c1', name: 'Mon exo', primary: ['biceps'], secondary: [], hidden: true });
+  assert.equal(getEx(s, 'c1').name, 'Mon exo');
+  assert.equal(getEx(s, 'c1').rest, 90);
+  assert.equal(getEx(s, 'nope'), undefined);
+});
+
+test('uid is unique', () => {
+  assert.notEqual(uid(), uid());
+});
