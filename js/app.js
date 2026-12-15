@@ -27,7 +27,7 @@ const exName = id => getEx(state, id)?.name ?? 'Exercice supprimé';
 const muscles = ids => ids.map(m => MUSCLES[m]).join(', ');
 const stillPref = matchMedia('(prefers-reduced-motion: reduce)');
 // Exercise pictogram; custom exercises have none. No label = decorative (the name is already next to it).
-const pic = (id, cls, animate, label = '') => MOVES[id]
+const pic = (id, cls, animate, label = '') => Object.hasOwn(MOVES, id)
   ? `<div class="${cls}"${label ? '' : ' aria-hidden="true"'}>${moveSVG(MOVES[id], { animate: animate && !stillPref.matches, label })}</div>` : '';
 const setsOf = (s, id) => s.exercises.filter(e => e.ex === id).flatMap(e => e.sets);
 const back = (v, label) => `<div class="top"><button class="link" data-act="go" data-v="${v}">‹ ${label}</button></div>`;
