@@ -3,6 +3,7 @@ import { MUSCLES, EXERCISES, PROGRAMS } from './data.js';
 import { load, save, validateImport, getEx, uid } from './store.js';
 import { bodySVG } from './body.js';
 import { lineChart, barChart, esc } from './charts.js';
+import { MOVES, moveSVG } from './moves.js';
 
 const DAY = 86400000;
 let state = load();
@@ -24,6 +25,10 @@ const dayMs = iso => new Date(`${iso}T12:00`).getTime();
 const norm = s => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
 const exName = id => getEx(state, id)?.name ?? 'Exercice supprimé';
 const muscles = ids => ids.map(m => MUSCLES[m]).join(', ');
+const stillPref = matchMedia('(prefers-reduced-motion: reduce)');
+// Exercise pictogram; custom exercises have none. No label = decorative (the name is already next to it).
+const pic = (id, cls, animate, label = '') => MOVES[id]
+  ? `<div class="${cls}"${label ? '' : ' aria-hidden="true"'}>${moveSVG(MOVES[id], { animate: animate && !stillPref.matches, label })}</div>` : '';
 const setsOf = (s, id) => s.exercises.filter(e => e.ex === id).flatMap(e => e.sets);
 const back = (v, label) => `<div class="top"><button class="link" data-act="go" data-v="${v}">‹ ${label}</button></div>`;
 
@@ -100,7 +105,10 @@ V.picker = () => {
   const list = [...EXERCISES, ...state.custom.filter(e => !e.hidden)].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   return `<div class="top"><button class="link" data-act="pickBack">‹ Retour</button></div><h1>Ajouter un exercice</h1>
 <input type="search" id="q" placeholder="Rechercher (nom ou muscle)" autocomplete="off" aria-label="Rechercher">
-<div id="plist">${list.map(e => `<button class="item" data-act="pickEx" data-id="${esc(e.id)}" data-s="${esc(norm(`${e.name} ${muscles(e.primary)}`))}"><b>${esc(e.name)}</b><small>${muscles(e.primary)}</small></button>`).join('')}</div>
+<div id="plist">${[...Object.keys(MUSCLES), ''].map(g => {
+    const es = list.filter(e => (MUSCLES[e.primary[0]] ? e.primary[0] : '') === g);
+    return es.length ? `<section class="grp"><h2>${g ? MUSCLES[g] : 'Autres'}</h2>${es.map(e => `<button class="item pic" data-act="pickEx" data-id="${esc(e.id)}" data-s="${esc(norm(`${e.name} ${muscles(e.primary)}`))}">${pic(e.id, 'thumb', false)}<span class="grow"><b>${esc(e.name)}</b><small>${muscles(e.primary)}</small></span></button>`).join('')}</section>` : '';
+  }).join('')}</div>
 <button class="ghost" data-act="go" data-v="exform">+ Créer un exercice</button>`;
 };
 
@@ -122,7 +130,7 @@ ${'wakeLock' in navigator ? '' : '<p class="hint">Astuce : règle « Verrouillag
 ${c.exercises.map((e, ei) => {
     const last = summary(lastSets(e.ex, state.sessions));
     const goal = e.target ? ` · objectif ${e.target.sets}×${e.target.repsMin}–${e.target.repsMax}` : '';
-    return `<div class="card"><div class="row"><button class="link grow left" data-act="exView" data-id="${esc(e.ex)}"><b>${esc(exName(e.ex))}</b></button><button class="icon danger" data-act="exRemove" data-ei="${ei}" aria-label="Retirer l'exercice">✕</button></div>
+    return `<div class="card"><div class="row">${pic(e.ex, 'thumb', true)}<button class="link grow left" data-act="exView" data-id="${esc(e.ex)}"><b>${esc(exName(e.ex))}</b></button><button class="icon danger" data-act="exRemove" data-ei="${ei}" aria-label="Retirer l'exercice">✕</button></div>
 <small>${last ? `Dernière fois : ${esc(last)}` : 'Première fois'}${goal}</small>
 ${e.sets.map((s, si) => `<div class="set${s.done ? ' done' : ''}" data-ei="${ei}" data-si="${si}"><span class="n">${si + 1}</span>
 <label class="f"><input inputmode="decimal" data-ch="set" data-k="w" value="${esc(inW(s.w))}" placeholder="0" aria-label="Poids série ${si + 1}"><span>kg</span></label>
@@ -183,6 +191,7 @@ V.exercise = () => {
   const rec = pts.length ? Math.max(...pts.map(p => p.y)) : null;
   const recent = bests.slice(-10).reverse();
   return `<div class="top"><button class="link" data-act="back">‹ Retour</button></div><h1>${esc(ex?.name ?? 'Exercice supprimé')}</h1>
+${pic(id, 'move-big', true, `Mouvement : ${ex?.name ?? ''}`)}
 ${ex ? `<p class="muted">${muscles(ex.primary)}${ex.secondary.length ? ` · aussi : ${muscles(ex.secondary)}` : ''}</p>` : ''}
 ${rec !== null ? `<div class="stats"><div><b>${kind === 'w' ? `${fmt1(rec)} kg` : rec}</b><small>${kind === 'w' ? 'Record (1RM estimé)' : 'Record (répétitions)'}</small></div><div><b>${bests.length}</b><small>Séances</small></div></div>` : ''}
 ${pts.length ? `<h2>${kind === 'w' ? '1RM estimé par séance' : 'Répétitions max par séance'}</h2>${lineChart(pts, { unit: kind === 'w' ? ' kg' : '' })}` : '<p class="muted">Pas encore de séance avec cet exercice.</p>'}
@@ -468,6 +477,7 @@ document.addEventListener('input', e => {
   if (e.target.id !== 'q') return;
   const q = norm(e.target.value.trim());
   for (const b of document.querySelectorAll('#plist .item')) b.hidden = !b.dataset.s.includes(q);
+  for (const g of document.querySelectorAll('#plist .grp')) g.hidden = !g.querySelector('.item:not([hidden])');
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wake(!!state.current); tick(); } });
 

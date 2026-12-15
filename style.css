@@ -107,3 +107,21 @@ details summary::-webkit-details-marker { display: none; }
 .filebtn { position: relative; display: flex; align-items: center; justify-content: center; }
 
 #toast { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 50%; transform: translateX(-50%); background: #2b3140; padding: 10px 16px; border-radius: 12px; z-index: 20; font-size: 14px; max-width: 90vw; box-shadow: 0 8px 24px #0009; pointer-events: none; }
+
+/* Exercise pictograms (js/moves.js) */
+[hidden] { display: none !important; }
+.item.pic { display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; }
+.thumb { flex: none; width: 60px; height: 50px; background: var(--bg); border-radius: 8px; }
+.thumb svg, .move-big svg { display: block; width: 100%; height: 100%; }
+.move-big { max-width: 300px; aspect-ratio: 6 / 5; margin: 4px auto 12px; background: var(--card); border-radius: 14px; }
+.mv-floor { stroke: #3a404d; stroke-width: 1.5; }
+.mv-gear { stroke: #4a5060; stroke-width: 3.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.mv-limb, .mv-far { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 6.5; }
+.mv-limb { stroke: #e9ecf2; }
+.mv-far { stroke: #6b7180; }
+.mv-torso { stroke-width: 9; }
+.mv-head { fill: #e9ecf2; }
+.mv-load { fill: #ff5a3c; }
+.mv-cable { stroke: #6b7180; stroke-width: 1; }
+.mv-pulley { fill: #4a5060; }
+.mv-lever { stroke: #ff5a3c; stroke-width: 2.5; stroke-linecap: round; }
