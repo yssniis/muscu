@@ -71,21 +71,19 @@ async function wake(on) {
 const V = {};
 
 V.home = () => {
-  const c = state.current, lb = state.lastBackup, now = Date.now();
+  const lb = state.lastBackup, now = Date.now();
   const late = state.sessions.length && (!lb || now - lb > 14 * DAY);
   const wk = thisWeek(state.sessions, now), goal = goalOf(state), left = goal - wk.sessions, today = (new Date(now).getDay() + 6) % 7;
   const days = wk.days.map((on, i) => {
     const d = new Date(wk.start); d.setDate(d.getDate() + i);
     return `<div class="day${i === today ? ' today' : ''}${on ? ' on' : ''}"><small>${'LMMJVSD'[i]}</small><b>${d.getDate()}</b>${on ? '<span class="vh">séance faite</span>' : ''}</div>`;
   }).join('');
-  const t = c ? null : nextTemplate(state.templates, state.sessions), items = c ? c.exercises : t?.items ?? [];
+  const t = nextTemplate(state.templates, state.sessions), items = t?.items ?? [];
   const mus = [...new Set(items.flatMap(it => getEx(state, it.ex)?.primary ?? []))].filter(m => Object.hasOwn(MUSCLES, m)).slice(0, 3).map(m => MUSCLES[m]).join(', ');
   const play = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
-  const next = c || t ? `<div class="next"><div class="grow"><small>${c ? `En cours depuis ${dur(now - c.start)}` : 'Prochaine séance'}</small>
-<b class="disp nx-name${(c ?? t).name.length > 12 ? ' long' : ''}">${esc((c ?? t).name)}</b>${mus ? `<small>${mus}</small>` : ''}<small>${items.length} exercice${items.length > 1 ? 's' : ''}</small></div>
-${pic(items[0]?.ex, 'nx-pic', true)}${c
-    ? `<button class="play" data-act="go" data-v="session" aria-label="Reprendre ${esc(c.name)}">${play}</button>`
-    : `<button class="play" data-act="start" data-id="${esc(t.id)}" aria-label="Démarrer ${esc(t.name)}">${play}</button>`}</div>` : '';
+  const next = t ? `<div class="next"><div class="grow"><small>Prochaine séance</small>
+<b class="disp nx-name${t.name.length > 12 ? ' long' : ''}">${esc(t.name)}</b>${mus ? `<small>${mus}</small>` : ''}<small>${items.length} exercice${items.length > 1 ? 's' : ''}</small></div>
+${pic(items[0]?.ex, 'nx-pic', true)}<button class="play" data-act="start" data-id="${esc(t.id)}" aria-label="Démarrer ${esc(t.name)}">${play}</button></div>` : '';
   return `<div class="hello"><h1>Salut 👋</h1><small>${new Date(now).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</small></div>
 <div class="week">${days}</div>
 <div class="card goal">${ring(wk.sessions / goal, `${wk.sessions}/${goal}`)}<div class="grow"><b>Cette semaine</b>
@@ -149,7 +147,7 @@ V.session = () => {
 ${'wakeLock' in navigator ? '' : '<p class="hint">Astuce : règle « Verrouillage auto » sur « Jamais » pendant ta séance pour garder le chrono à l\'écran.</p>'}
 ${c.exercises.map((e, ei) => {
     const last = summary(lastSets(e.ex, state.sessions));
-    const goal = e.target ? ` · objectif ${e.target.sets}×${e.target.repsMin}–${e.target.repsMax}` : '';
+    const goal = e.target ? ` · <span class="nw">objectif ${e.target.sets}×${e.target.repsMin}–${e.target.repsMax}</span>` : '';
     return `<div class="card"><div class="row">${pic(e.ex, 'thumb', true)}<button class="link grow left" data-act="exView" data-id="${esc(e.ex)}"><b>${esc(exName(e.ex))}</b></button><button class="icon danger" data-act="exRemove" data-ei="${ei}" aria-label="Retirer l'exercice">✕</button></div>
 <small>${last ? `Dernière fois : ${esc(last)}` : 'Première fois'}${goal}</small>
 ${e.sets.map((s, si) => `<div class="set${s.done ? ' done' : ''}${ei === ce && si === cs ? ' cur' : ''}" data-ei="${ei}" data-si="${si}"><span class="n">${si + 1}</span>
@@ -184,7 +182,7 @@ V.history = () => {
 <h2>Séances par semaine</h2>${barChart(w.map(x => ({ label: lab(x), value: x.sessions })))}
 <h2>Volume par semaine</h2>${barChart(w.map(x => ({ label: lab(x), value: x.volume, text: x.volume >= 1000 ? `${fmt1(x.volume / 1000)} t` : Math.round(x.volume) })))}
 <h2>Séances</h2>
-${list.map(s => { const st = sessionStats(s); return `<button class="item" data-act="go" data-v="detail" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><small>${date(s.start)} · ${dur(st.duration)} · ${st.sets} séries · ${kg(st.volume)}</small></button>`; }).join('')
+${list.map(s => { const st = sessionStats(s); return `<button class="item" data-act="go" data-v="detail" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><small>${date(s.start)} · ${dur(st.duration)} · ${st.sets} série${st.sets > 1 ? 's' : ''} · ${kg(st.volume)}</small></button>`; }).join('')
   || '<p class="muted">Aucune séance pour l\'instant.</p>'}
 ${ids.length ? `<h2>Par exercice</h2>${ids.map(id => `<button class="item" data-act="exView" data-id="${esc(id)}"><b>${esc(exName(id))}</b></button>`).join('')}` : ''}`;
 };
@@ -194,7 +192,7 @@ V.detail = () => {
   if (!s) return V.history();
   const st = sessionStats(s);
   return `${back('history', 'Historique')}<h1>${esc(s.name)}</h1>
-<p class="muted">${date(s.start)} · ${dur(st.duration)} · ${st.sets} séries · ${kg(st.volume)}</p>
+<p class="muted">${date(s.start)} · ${dur(st.duration)} · ${st.sets} série${st.sets > 1 ? 's' : ''} · ${kg(st.volume)}</p>
 ${s.exercises.map((e, ei) => `<div class="card"><button class="link left" data-act="exView" data-id="${esc(e.ex)}"><b>${esc(exName(e.ex))}</b></button>
 ${e.sets.map((x, si) => `<div class="set past done"><span class="n">${si + 1}</span>
 <label class="f"><input inputmode="decimal" data-ch="past" data-ei="${ei}" data-si="${si}" data-k="w" value="${esc(inW(x.w))}" aria-label="Poids"><span>kg</span></label>
