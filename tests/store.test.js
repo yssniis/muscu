@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MUSCLES, EXERCISES, PROGRAMS } from '../js/data.js';
-import { defaultState, validateImport, load, save, getEx, uid } from '../js/store.js';
+import { defaultState, validateImport, load, save, getEx, uid, goalOf } from '../js/store.js';
 
 const memory = () => { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } }; };
 
@@ -84,4 +84,8 @@ test('library covers gym machines and keeps every original id', () => {
   assert.ok(EXERCISES.length >= 110, `${EXERCISES.length}`);
   for (const id of ['chest_press_machine', 'shoulder_press_machine', 'row_machine', 'seated_leg_curl', 'assisted_pullup', 'ab_crunch_machine', 'glute_kickback_machine', 'smith_squat'])
     assert.ok(ids.has(id), id);
+});
+
+test('goalOf defaults to 3 and clamps imported values to 1–14', () => {
+  for (const [g, want] of [[undefined, 3], [5, 5], ['4', 4], ['<img>', 3], [99, 14], [-2, 1], [2.6, 3]]) assert.equal(goalOf({ goal: g }), want, String(g));
 });

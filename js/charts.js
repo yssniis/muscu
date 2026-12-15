@@ -39,3 +39,11 @@ export function barChart(items) {
       + `<text class="ax" x="${r1(x + bw / 2)}" y="${h - 6}" text-anchor="middle">${esc(it.label)}</text>`;
   }).join('') + '</svg>';
 }
+
+// Progress ring: frac 0–1 of the circle, text in the middle.
+export function ring(frac, text) {
+  const C = 2 * Math.PI * 42, f = Math.min(1, Math.max(0, frac || 0));
+  return `<svg class="ring" viewBox="0 0 100 100" role="img" aria-label="${esc(text)}"><circle class="ring-bg" cx="50" cy="50" r="42"/>`
+    + `<circle class="ring-fg" cx="50" cy="50" r="42" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>`
+    + `<text class="ring-t" x="50" y="50" text-anchor="middle" dominant-baseline="central">${esc(text)}</text></svg>`;
+}

@@ -1,4 +1,5 @@
 import { EXERCISES } from './data.js';
+import { num } from './logic.js';
 
 const KEY = 'muscu';
 
@@ -50,3 +51,6 @@ export function getEx(state, id) {
 }
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+// The goal can come from a backup file: always a whole number 1–14 before it reaches the page.
+export const goalOf = st => Math.min(14, Math.max(1, Math.round(num(st.goal)) || 3));

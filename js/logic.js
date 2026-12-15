@@ -101,4 +101,24 @@ export function weekly(history, now, n = 8) {
   return weeks;
 }
 
+// The current Monday-start week, for the home dashboard.
+export function thisWeek(history, now) {
+  const { start, sessions, volume } = weekly(history, now, 1)[0];
+  const days = Array(7).fill(false);
+  let ms = 0;
+  for (const s of history) {
+    if (!s.end || s.start < start || s.start > now) continue;
+    days[(new Date(s.start).getDay() + 6) % 7] = true;
+    ms += s.end - s.start;
+  }
+  return { start, days, sessions, volume, ms };
+}
+
+// The template after the last finished one (matched by name), else the first.
+export function nextTemplate(templates, history) {
+  if (!templates.length) return null;
+  const last = history.filter(s => s.end && templates.some(t => t.name === s.name)).reduce((a, s) => (a && a.start > s.start ? a : s), null);
+  return templates[(templates.findIndex(t => t.name === last?.name) + 1) % templates.length];
+}
+
 export const restLeft = (restEnd, now) => (restEnd ? Math.max(0, Math.ceil((restEnd - now) / 1000)) : 0);

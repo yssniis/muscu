@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bodySVG, FRONT, BACK } from '../js/body.js';
-import { lineChart, barChart } from '../js/charts.js';
+import { lineChart, barChart, ring } from '../js/charts.js';
 import { MUSCLES } from '../js/data.js';
 
 test('front and back together show all 16 muscles', () => {
@@ -50,4 +50,11 @@ test('chart numbers use a French decimal comma', () => {
   assert.match(svg, /80 kg/);
   assert.match(svg, />\d+,\d</);
   assert.doesNotMatch(svg, />\d+\.\d/);
+});
+
+test('ring draws the fraction, clamps it and escapes the label', () => {
+  const dash = s => s.match(/stroke-dasharray="([\d.]+) ([\d.]+)"/).slice(1).map(Number);
+  const [a, c] = dash(ring(0.5, '1/2')); assert.ok(Math.abs(a / c - 0.5) < 0.01);
+  assert.deepEqual(dash(ring(3, 'x'))[0], c); assert.equal(dash(ring(NaN, 'y'))[0], 0);
+  const s = ring(0.2, '<b>'); assert.ok(s.includes('&lt;b&gt;') && !s.includes('<b>'));
 });

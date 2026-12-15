@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { num, e1rm, best, sessionStats, records, lastSets, prefill, summary, muscleScores, level, bmi, weekly, restLeft } from '../js/logic.js';
+import { num, e1rm, best, sessionStats, records, lastSets, prefill, summary, muscleScores, level, bmi, weekly, restLeft, thisWeek, nextTemplate } from '../js/logic.js';
 
 const DAY = 86400000;
 const now = new Date(2026, 11, 15, 12).getTime();
@@ -113,4 +113,25 @@ test('restLeft rounds up and never goes negative', () => {
 test('summary writes decimals with a French comma', () => {
   assert.equal(summary([{ w: 62.5, r: 8 }, { w: 60, r: 10 }]), '62,5×8, 60×10');
   assert.equal(summary([{ w: 62.5, r: 8 }, { w: 62.5, r: 8 }]), '2×8 @ 62,5 kg');
+});
+
+// now = Sunday 20 Dec 2026 20:00, week starts Monday 14 Dec
+test('thisWeek counts only finished sessions of the current Monday-start week', () => {
+  const at = (d, h) => new Date(2026, 11, d, h).getTime(), set = (w, r) => ({ exercises: [{ ex: 'bench', sets: [{ w, r, done: true }] }] });
+  const h = [{ start: at(14, 10), end: at(14, 11), ...set(100, 5) }, { start: at(20, 18), end: at(20, 18) + 30 * 60000, ...set(50, 10) },
+    { start: at(13, 10), end: at(13, 11), ...set(10, 10) }, { start: at(16, 10), end: null, ...set(10, 10) }];
+  const w = thisWeek(h, at(20, 20));
+  assert.equal(w.start, new Date(2026, 11, 14).getTime());
+  assert.deepEqual(w.days, [true, false, false, false, false, false, true]);
+  assert.equal(w.sessions, 2); assert.equal(w.volume, 1000); assert.equal(w.ms, 90 * 60000);
+});
+
+test('nextTemplate follows the last finished session by name, wraps, falls back to the first', () => {
+  const T = [{ name: 'Push' }, { name: 'Pull' }, { name: 'Legs' }], s = (name, start, end = start + 1) => ({ name, start, end });
+  assert.equal(nextTemplate(T, [s('Pull', 1)]).name, 'Legs');
+  assert.equal(nextTemplate(T, [s('Push', 1), s('Legs', 3)]).name, 'Push');
+  assert.equal(nextTemplate(T, [s('Push', 1), s('Pull', 5, null)]).name, 'Pull');
+  assert.equal(nextTemplate(T, [s('Ancien nom', 1)]).name, 'Push');
+  assert.equal(nextTemplate(T, []).name, 'Push');
+  assert.equal(nextTemplate([], [s('Push', 1)]), null);
 });
