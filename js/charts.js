@@ -44,6 +44,6 @@ export function barChart(items) {
 export function ring(frac, text) {
   const C = 2 * Math.PI * 42, f = Math.min(1, Math.max(0, frac || 0));
   return `<svg class="ring" viewBox="0 0 100 100" role="img" aria-label="${esc(text)}"><circle class="ring-bg" cx="50" cy="50" r="42"/>`
-    + `<circle class="ring-fg" cx="50" cy="50" r="42" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>`
+    + `<circle class="ring-fg" cx="50" cy="50" r="42" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}"${f ? ' stroke-linecap="round"' : ''} transform="rotate(-90 50 50)"/>`
     + `<text class="ring-t" x="50" y="50" text-anchor="middle" dominant-baseline="central">${esc(text)}</text></svg>`;
 }

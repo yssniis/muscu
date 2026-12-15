@@ -1,8 +1,8 @@
-import { num, best, sessionStats, records, lastSets, prefill, summary, muscleScores, level, bmi, weekly, restLeft } from './logic.js';
+import { num, best, sessionStats, records, lastSets, prefill, summary, muscleScores, level, bmi, weekly, restLeft, thisWeek, nextTemplate } from './logic.js';
 import { MUSCLES, EXERCISES, PROGRAMS } from './data.js';
-import { load, save, validateImport, getEx, uid } from './store.js';
+import { load, save, validateImport, getEx, uid, goalOf } from './store.js';
 import { bodySVG } from './body.js';
-import { lineChart, barChart, esc } from './charts.js';
+import { lineChart, barChart, ring, esc } from './charts.js';
 import { MOVES, moveSVG } from './moves.js';
 
 const DAY = 86400000;
@@ -71,12 +71,29 @@ async function wake(on) {
 const V = {};
 
 V.home = () => {
-  const c = state.current, lb = state.lastBackup;
-  const late = state.sessions.length && (!lb || Date.now() - lb > 14 * DAY);
-  return `<h1>Séance</h1>
-${c ? `<button class="banner" data-act="go" data-v="session">▶ Reprendre « ${esc(c.name)} »</button>` : ''}
-${late ? `<button class="banner warn" data-act="export">Sauvegarde ${lb ? `il y a ${Math.floor((Date.now() - lb) / DAY)} jours` : 'jamais faite'} — exporter maintenant</button>` : ''}
-<button class="big" data-act="start">Séance libre</button>
+  const c = state.current, lb = state.lastBackup, now = Date.now();
+  const late = state.sessions.length && (!lb || now - lb > 14 * DAY);
+  const wk = thisWeek(state.sessions, now), goal = goalOf(state), left = goal - wk.sessions, today = (new Date(now).getDay() + 6) % 7;
+  const days = wk.days.map((on, i) => {
+    const d = new Date(wk.start); d.setDate(d.getDate() + i);
+    return `<div class="day${i === today ? ' today' : ''}${on ? ' on' : ''}"><small>${'LMMJVSD'[i]}</small><b>${d.getDate()}</b>${on ? '<span class="vh">séance faite</span>' : ''}</div>`;
+  }).join('');
+  const t = c ? null : nextTemplate(state.templates, state.sessions), items = c ? c.exercises : t?.items ?? [];
+  const mus = [...new Set(items.flatMap(it => getEx(state, it.ex)?.primary ?? []))].filter(m => Object.hasOwn(MUSCLES, m)).slice(0, 3).map(m => MUSCLES[m]).join(', ');
+  const play = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
+  const next = c || t ? `<div class="next"><div class="grow"><small>${c ? `En cours depuis ${dur(now - c.start)}` : 'Prochaine séance'}</small>
+<b class="disp nx-name${(c ?? t).name.length > 12 ? ' long' : ''}">${esc((c ?? t).name)}</b>${mus ? `<small>${mus}</small>` : ''}<small>${items.length} exercice${items.length > 1 ? 's' : ''}</small></div>
+${pic(items[0]?.ex, 'nx-pic', true)}${c
+    ? `<button class="play" data-act="go" data-v="session" aria-label="Reprendre ${esc(c.name)}">${play}</button>`
+    : `<button class="play" data-act="start" data-id="${esc(t.id)}" aria-label="Démarrer ${esc(t.name)}">${play}</button>`}</div>` : '';
+  return `<div class="hello"><h1>Salut 👋</h1><small>${new Date(now).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</small></div>
+<div class="week">${days}</div>
+<div class="card goal">${ring(wk.sessions / goal, `${wk.sessions}/${goal}`)}<div class="grow"><b>Cette semaine</b>
+<small>${left > 0 ? `Encore ${left} séance${left > 1 ? 's' : ''} pour ton objectif` : 'Objectif atteint 💪'}</small>
+<div class="kv"><span><b class="disp">${wk.volume >= 1000 ? `${fmt1(wk.volume / 1000)} t` : `${Math.round(wk.volume)} kg`}</b><small>volume</small></span><span><b class="disp">${dur(wk.ms)}</b><small>temps</small></span></div></div></div>
+${next}
+${late ? `<button class="banner warn" data-act="export">Sauvegarde ${lb ? `il y a ${Math.floor((now - lb) / DAY)} jours` : 'jamais faite'} — exporter maintenant</button>` : ''}
+<button class="${next ? 'ghost' : 'big'}" data-act="start">Séance libre</button>
 <h2>Mes séances</h2>
 ${state.templates.map(t => `<div class="card row"><button class="grow left" data-act="start" data-id="${esc(t.id)}"><b>${esc(t.name)}</b><small>${t.items.length} exercice${t.items.length > 1 ? 's' : ''}</small></button><button class="icon" data-act="editTpl" data-id="${esc(t.id)}" aria-label="Modifier ${esc(t.name)}">✎</button></div>`).join('')
   || '<p class="muted">Aucune séance enregistrée. Crée la tienne ou ajoute un programme ci-dessous.</p>'}
@@ -239,6 +256,7 @@ V.settings = () => {
   const custom = state.custom.filter(e => !e.hidden);
   return `<h1>Réglages</h1>
 <label>Taille (cm)<input inputmode="numeric" data-ch="height" value="${esc(state.height ?? '')}"></label>
+<label>Objectif : séances par semaine<input inputmode="numeric" data-ch="goal" value="${goalOf(state)}"></label>
 <h2>Sauvegarde</h2>
 <p class="muted">Tes données restent sur ce téléphone, rien n'est envoyé en ligne. Si tu supprimes l'app de l'écran d'accueil, elles sont effacées : exporte-les régulièrement dans Fichiers ou iCloud.</p>
 <p>Dernière sauvegarde : <b>${lb ? date(lb) : 'jamais'}</b></p>
@@ -444,6 +462,7 @@ async function importFile(file) {
 }
 
 const CH = {
+  goal: el => { el.value = state.goal = goalOf({ goal: el.value }); },
   set: el => { const [, ei, si] = rowOf(el); const s = cur().exercises[ei].sets[si]; s[el.dataset.k] = el.dataset.k === 'r' ? Math.round(num(el.value)) : num(el.value); },
   past: el => { const s = state.sessions.find(x => x.id === ui.id).exercises[+el.dataset.ei].sets[+el.dataset.si]; s[el.dataset.k] = el.dataset.k === 'r' ? Math.round(num(el.value)) : num(el.value); },
   tplName: el => { state.templates.find(x => x.id === ui.id).name = el.value.trim() || 'Séance'; },

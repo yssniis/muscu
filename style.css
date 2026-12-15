@@ -130,3 +130,36 @@ details summary::-webkit-details-marker { display: none; }
 .mv-cable { stroke: #6a6e77; stroke-width: 1; }
 .mv-pulley { fill: #4a4d55; }
 .mv-lever { stroke: var(--ac); stroke-width: 2.5; stroke-linecap: round; }
+
+/* Home dashboard */
+.hello h1 { margin-bottom: 4px; }
+.hello small { font-size: 15px; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 18px 0 8px; text-align: center; }
+.day { position: relative; padding: 8px 0 13px; border-radius: 16px; }
+.day small { font-size: 12px; }
+.day b { display: block; margin-top: 2px; font-size: 17px; font-variant-numeric: tabular-nums; }
+.day.today { background: var(--ac); color: var(--on-ac); }
+.day.today small { color: #0009; }
+.day.on::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--ac); }
+.day.today.on::after { background: var(--on-ac); }
+.goal { display: flex; align-items: center; gap: 18px; padding: 16px 18px; }
+.ring { flex: none; width: 96px; height: 96px; }
+.ring-bg, .ring-fg { fill: none; stroke-width: 10; }
+.ring-bg { stroke: var(--card2); }
+.ring-fg { stroke: var(--ac); }
+.ring-t { fill: var(--tx); font: 800 30px var(--disp); }
+.kv { display: flex; gap: 24px; margin-top: 10px; }
+.kv b { display: block; font-size: 24px; text-transform: none; }
+.kv small { font-size: 12px; }
+/* The one loud element: next session on a lime slab, figure drawn in black */
+.next { position: relative; display: flex; align-items: flex-start; gap: 8px; min-height: 180px; margin: 10px 0; padding: 18px 18px 18px 20px; border-radius: 26px; background: var(--ac); color: var(--on-ac); overflow: hidden; }
+.next small { color: #000a; font-size: 14px; }
+.nx-name { display: block; margin: 6px 0 8px; font-size: 52px; overflow-wrap: anywhere; }
+.nx-name.long { font-size: 32px; }
+.nx-pic { flex: none; width: 110px; height: 92px; margin: -6px -8px 0 0; }
+.nx-pic svg { display: block; width: 100%; height: 100%; }
+.next .mv-floor { stroke: #0004; } .next .mv-gear { stroke: #0006; } .next .mv-far { stroke: #0005; }
+.next .mv-limb { stroke: #000; } .next .mv-head { fill: #000; } .next .mv-cable { stroke: #0007; } .next .mv-pulley { fill: #0007; }
+.next .mv-load { fill: #fff; stroke: #000; stroke-width: 1.5; } .next .mv-lever { stroke: #fff; }
+.play { position: absolute; right: 16px; bottom: 16px; width: 60px; height: 60px; border-radius: 50%; background: #000; display: grid; place-items: center; }
+.play svg { width: 26px; height: 26px; margin-left: 3px; fill: var(--ac); }

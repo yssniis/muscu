@@ -58,3 +58,8 @@ test('ring draws the fraction, clamps it and escapes the label', () => {
   assert.deepEqual(dash(ring(3, 'x'))[0], c); assert.equal(dash(ring(NaN, 'y'))[0], 0);
   const s = ring(0.2, '<b>'); assert.ok(s.includes('&lt;b&gt;') && !s.includes('<b>'));
 });
+
+test('an empty ring draws no round cap (no stray dot at 0)', () => {
+  assert.ok(!ring(0, '0/3').includes('round'));
+  assert.ok(ring(0.3, '1/3').includes('stroke-linecap="round"'));
+});
