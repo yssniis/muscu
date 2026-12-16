@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MOVES, moveSVG, frames } from '../js/moves.js';
-import { frameBox } from '../js/figure.js';
+import { frameBox, chestDir } from '../js/figure.js';
 import { EXERCISES } from '../js/data.js';
 
 test('every built-in exercise has a move', () => {
@@ -69,4 +69,9 @@ test('worked muscles are lime, others plain, and names are only lookup keys', ()
 });
 test('a still drawing stays light enough for a list of 117', () => {
   for (const [id, m] of Object.entries(MOVES)) assert.ok(moveSVG(m, { animate: false }).length < 12000, id);
+});
+test('face-down exercises draw the chest toward the floor', () => {
+  for (const id of ['pushup', 'plank', 'leg_curl']) assert.ok(chestDir(MOVES[id], frames(MOVES[id])[0])[1] > 0.5, id);
+  assert.ok(chestDir(MOVES.back_extension, frames(MOVES.back_extension).at(8))[1] > 0.5);
+  assert.ok(chestDir(MOVES.bench, frames(MOVES.bench)[0])[1] < -0.5);
 });

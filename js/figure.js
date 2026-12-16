@@ -86,6 +86,9 @@ const PART = { pecs: 'chest', abs: 'abs', obliques: 'abs', lats: 'lats', traps: 
   glutes: 'glutes', delts_front: 'deltF', delts_rear: 'deltB', biceps: 'bic', triceps: 'tri', forearms: 'fore',
   quads: 'quad', hamstrings: 'ham', calves: 'calf' };
 
+// Unit vector from the spine toward the chest. Poses are built facing right; a face-down pose
+// with the head on the left (push-up, plank…) sets `flip` so the chest turns to the floor.
+export const chestDir = (m, j) => mul(perp(nrm(sub(j.sh, j.hip))), m.flip ? -1 : 1);
 const backOf = (j, d) => { const v = nrm(sub(j.sh, j.hip)); return [j.sh[0] + d * v[1], j.sh[1] - d * v[0]]; };
 // Load shown at a point: [point(j), radius, layer]; 'mid' sits behind the near arm, 'front' over everything.
 const LOADS = {
@@ -97,7 +100,7 @@ const LOADS = {
 };
 
 export function drawFigure(m, fs, { animate = true, label = '', muscles = null } = {}) {
-  const k = m.size ?? 1;
+  const k = m.size ?? 1, F = m.flip ? -1 : 1;
   const hi = {};
   for (const mu of muscles?.secondary ?? []) if (Object.hasOwn(PART, mu)) hi[PART[mu]] = 'fg-hi2';
   for (const mu of muscles?.primary ?? []) if (Object.hasOwn(PART, mu)) hi[PART[mu]] = 'fg-hi1';
@@ -121,27 +124,29 @@ export function drawFigure(m, fs, { animate = true, label = '', muscles = null }
 
   const torsoAt = (j, [s, o]) => {
     const t = nrm(sub(j.sh, j.hip));
-    return add(add(j.hip, mul(t, s * len(sub(j.sh, j.hip)))), mul(perp(t), o * k));
+    return add(add(j.hip, mul(t, s * len(sub(j.sh, j.hip)))), mul(perp(t), o * k * F));
   };
-  const headAt = (j, [f, u]) => { const t = nrm(sub(j.sh, j.hip)); return add(add(j.head, mul(t, u * k)), mul(perp(t), f * k)); };
+  const headAt = (j, [f, u]) => { const t = nrm(sub(j.sh, j.hip)); return add(add(j.head, mul(t, u * k)), mul(perp(t), f * k * F)); };
+  // Limb sides: +perp is the back of a limb in a right-facing pose.
+  const limb = (A, B, rA, rB, back, front, at) => (F > 0 ? capsule(A, B, rA, rB, back, front, at) : capsule(A, B, rA, rB, front, back, at));
   const heel = (an, toe) => add(an, mul(sub(an, toe), 0.25));
   const handEnd = (el2, ha) => add(ha, mul(nrm(sub(ha, el2)), 2.4 * k));
   const R = { ua: [3.2, 2.3], fa: [2.2, 1.6], th: [4.4, 2.8], sh: [2.7, 1.7] };
   const leg = (hip, kn, an, toe, far) => {
-    part(j => capsule(j[hip], j[kn], R.th[0] * k, R.th[1] * k, 0.5 * k, 0.9 * k),
-      [['quad', j => half(j[hip], j[kn], R.th[0] * k, R.th[1] * k, -1, 0.9 * k)], ['ham', j => half(j[hip], j[kn], R.th[0] * k, R.th[1] * k, 1, 0.5 * k)]], far);
-    part(j => capsule(j[kn], j[an], R.sh[0] * k, R.sh[1] * k, 1.0 * k, 0.1 * k, 0.3),
-      [['calf', j => half(j[kn], j[an], R.sh[0] * k, R.sh[1] * k, 1, 1.0 * k, 0.3)]], far);
+    part(j => limb(j[hip], j[kn], R.th[0] * k, R.th[1] * k, 0.5 * k, 0.9 * k),
+      [['quad', j => half(j[hip], j[kn], R.th[0] * k, R.th[1] * k, -F, 0.9 * k)], ['ham', j => half(j[hip], j[kn], R.th[0] * k, R.th[1] * k, F, 0.5 * k)]], far);
+    part(j => limb(j[kn], j[an], R.sh[0] * k, R.sh[1] * k, 1.0 * k, 0.1 * k, 0.3),
+      [['calf', j => half(j[kn], j[an], R.sh[0] * k, R.sh[1] * k, F, 1.0 * k, 0.3)]], far);
     part(j => capsule(heel(j[an], j[toe]), j[toe], 2.0 * k, 1.4 * k), [], far);
   };
   const arm = (el2, ha, far) => {
     if (!far) {
       const cap = j => [j.sh, add(j.sh, mul(nrm(sub(j[el2], j.sh)), 6 * k))];
       part(j => capsule(...cap(j), 3.9 * k, 3.0 * k),
-        [['deltF', j => half(...cap(j), 3.9 * k, 3.0 * k, -1)], ['deltB', j => half(...cap(j), 3.9 * k, 3.0 * k, 1)]]);
+        [['deltF', j => half(...cap(j), 3.9 * k, 3.0 * k, -F)], ['deltB', j => half(...cap(j), 3.9 * k, 3.0 * k, F)]]);
     }
     part(j => capsule(j.sh, j[el2], R.ua[0] * k, R.ua[1] * k, 0.6 * k, 0.6 * k),
-      [['bic', j => half(j.sh, j[el2], R.ua[0] * k, R.ua[1] * k, -1, 0.6 * k)], ['tri', j => half(j.sh, j[el2], R.ua[0] * k, R.ua[1] * k, 1, 0.6 * k)]], far);
+      [['bic', j => half(j.sh, j[el2], R.ua[0] * k, R.ua[1] * k, -F, 0.6 * k)], ['tri', j => half(j.sh, j[el2], R.ua[0] * k, R.ua[1] * k, F, 0.6 * k)]], far);
     part(j => capsule(j[el2], j[ha], R.fa[0] * k, R.fa[1] * k, 0.5 * k, 0.5 * k, 0.3),
       [['fore', j => capsule(j[el2], j[ha], R.fa[0] * k, R.fa[1] * k, 0.5 * k, 0.5 * k, 0.3)]], far);
     part(j => capsule(j[ha], handEnd(j[el2], j[ha]), 1.9 * k, 1.6 * k), [], far);
