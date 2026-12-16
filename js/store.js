@@ -54,3 +54,18 @@ export const uid = () => Date.now().toString(36) + Math.random().toString(36).sl
 
 // The goal can come from a backup file: always a whole number 1–14 before it reaches the page.
 export const goalOf = st => Math.min(14, Math.max(1, Math.round(num(st.goal)) || 3));
+
+// A « séances à ajouter » file: merged into the history, never replaces the rest.
+// No `version` key on purpose, so validateImport (full backups) refuses it.
+export const SESSIONS_FILE = 'muscu-seances';
+
+export function validateSessionsFile(obj) {
+  if (!isObj(obj) || obj.type !== SESSIONS_FILE || !Array.isArray(obj.sessions)) throw new Error("Ce fichier n'est pas une sauvegarde Muscu.");
+  const ok = s => isSession(s) && typeof s.id === 'string' && typeof s.end === 'number'
+    && s.exercises.every(e => isObj(e) && typeof e.ex === 'string' && Array.isArray(e.sets));
+  if (!obj.sessions.every(ok)) throw new Error('Fichier abîmé (séances).');
+  return obj.sessions;
+}
+
+// Same id = same session: importing a file twice adds nothing, a corrected file updates.
+export const mergeSessions = (sessions, incoming) => [...sessions.filter(s => !incoming.some(n => n.id === s.id)), ...incoming];

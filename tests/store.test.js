@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MUSCLES, EXERCISES, PROGRAMS } from '../js/data.js';
-import { defaultState, validateImport, load, save, getEx, uid, goalOf } from '../js/store.js';
+import { defaultState, validateImport, load, save, getEx, uid, goalOf, SESSIONS_FILE, validateSessionsFile, mergeSessions } from '../js/store.js';
 
 const memory = () => { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } }; };
 
@@ -88,4 +88,23 @@ test('library covers gym machines and keeps every original id', () => {
 
 test('goalOf defaults to 3 and clamps imported values to 1–14', () => {
   for (const [g, want] of [[undefined, 3], [5, 5], ['4', 4], ['<img>', 3], [99, 14], [-2, 1], [2.6, 3]]) assert.equal(goalOf({ goal: g }), want, String(g));
+});
+
+const sess = (id, extra = {}) => ({ id, name: 'Pull', start: 1, end: 2, exercises: [{ ex: 'pullup', sets: [{ w: 0, r: 8, done: true }] }], ...extra });
+
+test('validateSessionsFile accepts a sessions file and rejects anything else', () => {
+  assert.deepEqual(validateSessionsFile({ type: SESSIONS_FILE, sessions: [sess('a')] }).map(s => s.id), ['a']);
+  assert.throws(() => validateSessionsFile({ version: 1, sessions: [sess('a')] }), /pas une sauvegarde/);
+  for (const bad of [sess(7), sess('a', { end: null }), sess('a', { exercises: [{ ex: 'pullup' }] }), sess('a', { exercises: [{ ex: 3, sets: [] }] }), null])
+    assert.throws(() => validateSessionsFile({ type: SESSIONS_FILE, sessions: [bad] }), /abîmé/);
+});
+
+test('a sessions file is never taken for a full backup (it would wipe the rest)', () => {
+  assert.throws(() => validateImport({ type: SESSIONS_FILE, sessions: [sess('a')] }));
+});
+
+test('mergeSessions adds new sessions and replaces the ones with the same id', () => {
+  const m = mergeSessions([sess('a'), sess('b', { name: 'old' })], [sess('b', { name: 'new' }), sess('c')]);
+  assert.deepEqual(m.map(s => s.id).sort(), ['a', 'b', 'c']);
+  assert.equal(m.find(s => s.id === 'b').name, 'new');
 });

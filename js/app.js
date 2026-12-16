@@ -1,6 +1,6 @@
 import { num, best, sessionStats, records, lastSets, prefill, summary, muscleScores, level, bmi, weekly, restLeft, thisWeek, nextTemplate } from './logic.js';
 import { MUSCLES, EXERCISES, PROGRAMS } from './data.js';
-import { load, save, validateImport, getEx, uid, goalOf } from './store.js';
+import { load, save, validateImport, getEx, uid, goalOf, SESSIONS_FILE, validateSessionsFile, mergeSessions } from './store.js';
 import { bodySVG } from './body.js';
 import { lineChart, barChart, ring, esc } from './charts.js';
 import { MOVES, moveSVG } from './moves.js';
@@ -458,7 +458,14 @@ const A = {
 async function importFile(file) {
   if (!file) return;
   try {
-    const s = validateImport(JSON.parse(await file.text()));
+    const obj = JSON.parse(await file.text());
+    if (obj?.type === SESSIONS_FILE) {
+      const add = validateSessionsFile(obj), n = `${add.length} séance${add.length > 1 ? 's' : ''}`;
+      if (!confirm(`Ajouter ${n} à ton historique ? Le reste de tes données ne change pas.`)) return;
+      state.sessions = mergeSessions(state.sessions, add); persist(); go('history'); toast(`${n} ajoutée${add.length > 1 ? 's' : ''}`);
+      return;
+    }
+    const s = validateImport(obj);
     if (!confirm(`Remplacer toutes tes données par cette sauvegarde (${s.sessions.length} séances, ${s.measures.length} mesures) ?`)) return;
     state = s; ui.view = state.current ? 'session' : 'home'; commit(); toast('Sauvegarde importée');
   } catch (e) {
