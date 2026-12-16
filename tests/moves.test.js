@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MOVES, moveSVG, frames } from '../js/moves.js';
-import { frameBox, chestDir } from '../js/figure.js';
+import { frameBox, chestDir, limbRoots } from '../js/figure.js';
 import { EXERCISES } from '../js/data.js';
 
 test('every built-in exercise has a move', () => {
@@ -74,4 +74,20 @@ test('face-down exercises draw the chest toward the floor', () => {
   for (const id of ['pushup', 'plank', 'leg_curl']) assert.ok(chestDir(MOVES[id], frames(MOVES[id])[0])[1] > 0.5, id);
   assert.ok(chestDir(MOVES.back_extension, frames(MOVES.back_extension).at(8))[1] > 0.5);
   assert.ok(chestDir(MOVES.bench, frames(MOVES.bench)[0])[1] < -0.5);
+});
+test('every built-in exercise shows its primary muscle in lime', () => {
+  for (const e of EXERCISES) assert.match(moveSVG(MOVES[e.id], { muscles: e }), /fg-hi1/, e.id);
+});
+test('front-view limbs hang from two shoulders and two hips, side view from one', () => {
+  const r = limbRoots(MOVES.lateral_raise, frames(MOVES.lateral_raise)[0]);
+  assert.ok(Math.abs(r.sh[0] - r.sh2[0]) >= 12 && Math.abs(r.hip[0] - r.hip2[0]) >= 8);
+  const s = limbRoots(MOVES.bench, frames(MOVES.bench)[0]);
+  assert.deepEqual(s.sh, s.sh2);
+});
+test('a worked shoulder is drawn over its upper arm, so it shows', () => {
+  for (const id of ['front_raise', 'lateral_raise']) {
+    const svg = moveSVG(MOVES[id], { animate: false, muscles: { primary: ['delts_front'], secondary: [] } });
+    // after the shoulder's lime come only its outline, the forearm and the hand
+    assert.equal(svg.slice(svg.lastIndexOf('fg-hi1')).match(/class="fg-body"/g).length, 2, id);
+  }
 });

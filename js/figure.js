@@ -86,6 +86,32 @@ const PART = { pecs: 'chest', abs: 'abs', obliques: 'abs', lats: 'lats', traps: 
   glutes: 'glutes', delts_front: 'deltF', delts_rear: 'deltB', biceps: 'bic', triceps: 'tri', forearms: 'fore',
   quads: 'quad', hamstrings: 'ham', calves: 'calf' };
 
+// Front view (m.a.sym): a symmetric body. Torso halves are [fraction hip→shoulder, offset toward the
+// near side]; the far side is their mirror image.
+const TORSO_F = [[1.04, 2.8], [1.0, 8.6], [0.95, 11.4], [0.8, 10.6], [0.6, 8.4], [0.4, 6.8], [0.2, 7.0], [0.0, 7.3], [-0.12, 6.0], [-0.17, 1.4]];
+const REGIONS_F = {
+  chest: [[0.97, 0.7], [0.99, 5.6], [0.93, 9.6], [0.8, 10.0], [0.72, 7.6], [0.69, 3.0], [0.73, 0.7]],
+  obl: [[0.62, 3.6], [0.64, 8.0], [0.46, 7.1], [0.3, 6.8], [0.12, 6.9], [0.1, 3.8], [0.36, 3.4]],
+  lats: [[0.86, 9.0], [0.84, 10.8], [0.7, 10.0], [0.56, 8.2], [0.62, 7.4], [0.76, 8.4]],
+  traps: [[1.04, 2.9], [1.01, 6.2], [0.98, 9.2], [0.93, 8.6], [0.95, 5.5], [0.98, 3.0]],
+  hipside: [[0.22, 6.2], [0.16, 7.0], [0.02, 7.4], [-0.1, 6.2], [0.02, 5.6], [0.12, 5.6]],
+};
+const ABS_F = [[0.62, -2.6], [0.62, 2.6], [0.36, 2.8], [0.08, 2.3], [0.02, 0], [0.08, -2.3], [0.36, -2.8]];
+const HEAD_F = [[0, 6.4], [3.4, 5.6], [4.6, 2.4], [4.5, -1.2], [3.6, -4.2], [1.6, -6.0], [-1.6, -6.0], [-3.6, -4.2], [-4.5, -1.2], [-4.6, 2.4], [-3.4, 5.6]];
+const HAIR_F = [[-4.6, 2.2], [-4.4, 4.6], [-2.4, 6.6], [0, 7.0], [2.4, 6.6], [4.4, 4.6], [4.6, 2.2], [3.6, 3.6], [1.4, 4.2], [-1.4, 4.2], [-3.6, 3.6]];
+// Seen from the front, the rear delt is the same shoulder cap and the glutes' visible part is the outer hip
+// (torso side and top of the outer thigh).
+const PART_F = { pecs: 'chest', abs: 'abs', obliques: 'obl', lats: 'lats', traps: 'traps', glutes: 'hipside',
+  delts_front: 'delt', delts_rear: 'delt', biceps: 'bic', forearms: 'fore', quads: 'quad', adductors: 'add', calves: 'calf' };
+const mirror = poly => poly.map(([s, o]) => [s, -o]);
+
+// Where the limb chains hang: from the front, two shoulders across the spine and two level hips.
+export function limbRoots(m, j) {
+  if (!m.a.sym) return { sh: j.sh, sh2: j.sh, hip: j.hip, hip2: j.hip };
+  const k = m.size ?? 1, n = perp(nrm(sub(j.sh, j.hip)));
+  return { sh: add(j.sh, mul(n, 9.5 * k)), sh2: add(j.sh, mul(n, -9.5 * k)), hip: add(j.hip, [4.4 * k, 0]), hip2: add(j.hip, [-4.4 * k, 0]) };
+}
+
 // Unit vector from the spine toward the chest. Poses are built facing right; a face-down pose
 // with the head on the left (push-up, plank…) sets `flip` so the chest turns to the floor.
 export const chestDir = (m, j) => mul(perp(nrm(sub(j.sh, j.hip))), m.flip ? -1 : 1);
@@ -100,10 +126,17 @@ const LOADS = {
 };
 
 export function drawFigure(m, fs, { animate = true, label = '', muscles = null } = {}) {
-  const k = m.size ?? 1, F = m.flip ? -1 : 1;
+  const k = m.size ?? 1, F = m.flip ? -1 : 1, front = !!m.a.sym, parts = front ? PART_F : PART;
   const hi = {};
-  for (const mu of muscles?.secondary ?? []) if (Object.hasOwn(PART, mu)) hi[PART[mu]] = 'fg-hi2';
-  for (const mu of muscles?.primary ?? []) if (Object.hasOwn(PART, mu)) hi[PART[mu]] = 'fg-hi1';
+  for (const mu of muscles?.secondary ?? []) if (Object.hasOwn(parts, mu)) hi[parts[mu]] = 'fg-hi2';
+  for (const mu of muscles?.primary ?? []) if (Object.hasOwn(parts, mu)) hi[parts[mu]] = 'fg-hi1';
+  // Each limb chain moves with its root (no move from the side).
+  fs = fs.map(j => {
+    const r = limbRoots(m, j), o = { ...j, sh1: r.sh, sh2: r.sh2, hip1: r.hip, hip2: r.hip2 };
+    for (const [names, root, from] of [[['el', 'ha'], r.sh, j.sh], [['el2', 'ha2'], r.sh2, j.sh], [['kn', 'an', 'toe'], r.hip, j.hip], [['kn2', 'an2', 'toe2'], r.hip2, j.hip]])
+      for (const n of names) o[n] = add(j[n], sub(root, from));
+    return o;
+  });
 
   const pts = [], layers = { back: [], body: [], mid: [], front: [] };
   let layer = 'body';
@@ -126,27 +159,41 @@ export function drawFigure(m, fs, { animate = true, label = '', muscles = null }
     const t = nrm(sub(j.sh, j.hip));
     return add(add(j.hip, mul(t, s * len(sub(j.sh, j.hip)))), mul(perp(t), o * k * F));
   };
+  // Front torso: the pelvis stays level while the chest follows the spine (side bends, twists).
+  const torsoF = (j, [s, o]) => {
+    const t = nrm(sub(j.sh, j.hip)), w = Math.min(Math.max((s - 0.1) / 0.6, 0), 1);
+    return add(add(j.hip, mul(t, s * len(sub(j.sh, j.hip)))), mul(nrm(add([1 - w, 0], mul(perp(t), w))), o * k));
+  };
   const headAt = (j, [f, u]) => { const t = nrm(sub(j.sh, j.hip)); return add(add(j.head, mul(t, u * k)), mul(perp(t), f * k * F)); };
   // Limb sides: +perp is the back of a limb in a right-facing pose.
   const limb = (A, B, rA, rB, back, front, at) => (F > 0 ? capsule(A, B, rA, rB, back, front, at) : capsule(A, B, rA, rB, front, back, at));
   const heel = (an, toe) => add(an, mul(sub(an, toe), 0.25));
   const handEnd = (el2, ha) => add(ha, mul(nrm(sub(ha, el2)), 2.4 * k));
   const R = { ua: [3.2, 2.3], fa: [2.2, 1.6], th: [4.4, 2.8], sh: [2.7, 1.7] };
-  const leg = (hip, kn, an, toe, far) => {
+  const leg = (hip, kn, an, toe, far, inner) => {
+    if (front) { // seen from the front: quads over the whole thigh, adductors on its inner half
+      const th = j => capsule(j[hip], j[kn], R.th[0] * k, R.th[1] * k, 0.7 * k, 0.7 * k), sh = j => capsule(j[kn], j[an], R.sh[0] * k, R.sh[1] * k, 0.6 * k, 0.6 * k, 0.3);
+      const upper = j => half(j[hip], mid(j[hip], j[kn]), R.th[0] * k, lerp(R.th[0], R.th[1], 0.5) * k, -inner, 0.7 * k);
+      part(th, [['quad', th], ['add', j => half(j[hip], j[kn], R.th[0] * k, R.th[1] * k, inner, 0.7 * k)], ['hipside', upper]]);
+      part(sh, [['calf', sh]]);
+      part(j => capsule(j[an], add(j[an], mul(sub(j[toe], j[an]), 0.5)), 2.0 * k, 1.6 * k));
+      return;
+    }
     part(j => limb(j[hip], j[kn], R.th[0] * k, R.th[1] * k, 0.5 * k, 0.9 * k),
       [['quad', j => half(j[hip], j[kn], R.th[0] * k, R.th[1] * k, -F, 0.9 * k)], ['ham', j => half(j[hip], j[kn], R.th[0] * k, R.th[1] * k, F, 0.5 * k)]], far);
     part(j => limb(j[kn], j[an], R.sh[0] * k, R.sh[1] * k, 1.0 * k, 0.1 * k, 0.3),
       [['calf', j => half(j[kn], j[an], R.sh[0] * k, R.sh[1] * k, F, 1.0 * k, 0.3)]], far);
     part(j => capsule(heel(j[an], j[toe]), j[toe], 2.0 * k, 1.4 * k), [], far);
   };
-  const arm = (el2, ha, far) => {
-    if (!far) {
-      const cap = j => [j.sh, add(j.sh, mul(nrm(sub(j[el2], j.sh)), 6 * k))];
-      part(j => capsule(...cap(j), 3.9 * k, 3.0 * k),
-        [['deltF', j => half(...cap(j), 3.9 * k, 3.0 * k, -F)], ['deltB', j => half(...cap(j), 3.9 * k, 3.0 * k, F)]]);
+  const arm = (sh, el2, ha, far) => {
+    const up = j => capsule(j[sh], j[el2], R.ua[0] * k, R.ua[1] * k, 0.6 * k, 0.6 * k);
+    part(up, front ? [['bic', up]]
+      : [['bic', j => half(j[sh], j[el2], R.ua[0] * k, R.ua[1] * k, -F, 0.6 * k)], ['tri', j => half(j[sh], j[el2], R.ua[0] * k, R.ua[1] * k, F, 0.6 * k)]], far);
+    if (!far) { // the shoulder cap wraps the top of the upper arm, so it goes on top
+      const cap = j => [j[sh], add(j[sh], mul(nrm(sub(j[el2], j[sh])), 6 * k))], delt = j => capsule(...cap(j), 3.9 * k, 3.0 * k);
+      part(delt, front ? [['delt', delt]]
+        : [['deltF', j => half(...cap(j), 3.9 * k, 3.0 * k, -F)], ['deltB', j => half(...cap(j), 3.9 * k, 3.0 * k, F)]]);
     }
-    part(j => capsule(j.sh, j[el2], R.ua[0] * k, R.ua[1] * k, 0.6 * k, 0.6 * k),
-      [['bic', j => half(j.sh, j[el2], R.ua[0] * k, R.ua[1] * k, -F, 0.6 * k)], ['tri', j => half(j.sh, j[el2], R.ua[0] * k, R.ua[1] * k, F, 0.6 * k)]], far);
     part(j => capsule(j[el2], j[ha], R.fa[0] * k, R.fa[1] * k, 0.5 * k, 0.5 * k, 0.3),
       [['fore', j => capsule(j[el2], j[ha], R.fa[0] * k, R.fa[1] * k, 0.5 * k, 0.5 * k, 0.3)]], far);
     part(j => capsule(j[ha], handEnd(j[el2], j[ha]), 1.9 * k, 1.6 * k), [], far);
@@ -171,16 +218,25 @@ export function drawFigure(m, fs, { animate = true, label = '', muscles = null }
     }
   }
   layer = 'body';
-  leg('hip', 'kn2', 'an2', 'toe2', true);
-  arm('el2', 'ha2', true);
-  part(j => blob(TORSO.map(p => torsoAt(j, p))), Object.entries(REGIONS).map(([key, poly]) => [key, j => blob(poly.map(p => torsoAt(j, p)))]));
-  part(j => capsule(torsoAt(j, [0.96, 0]), j.head, 2.4 * k, 2.4 * k));
-  part(j => blob(HEAD.map(p => headAt(j, p))));
-  el('fg-hair', j => blob(HAIR.map(p => headAt(j, p))));
+  if (front) { // both sides in full: legs behind the torso, arms in front of it
+    leg('hip2', 'kn2', 'an2', 'toe2', false, -1);
+    leg('hip1', 'kn', 'an', 'toe', false, 1);
+    const sides = poly => j => blob(poly.map(p => torsoF(j, p))) + blob(mirror(poly).map(p => torsoF(j, p)));
+    part(j => blob([...TORSO_F, ...mirror(TORSO_F).reverse()].map(p => torsoF(j, p))),
+      [...Object.entries(REGIONS_F).map(([key, poly]) => [key, sides(poly)]), ['abs', j => blob(ABS_F.map(p => torsoF(j, p)))]]);
+  } else {
+    leg('hip2', 'kn2', 'an2', 'toe2', true);
+    arm('sh2', 'el2', 'ha2', true);
+    part(j => blob(TORSO.map(p => torsoAt(j, p))), Object.entries(REGIONS).map(([key, poly]) => [key, j => blob(poly.map(p => torsoAt(j, p)))]));
+  }
+  part(j => capsule(front ? torsoF(j, [0.96, 0]) : torsoAt(j, [0.96, 0]), j.head, 2.4 * k, 2.4 * k));
+  part(j => blob((front ? HEAD_F : HEAD).map(p => headAt(j, p))));
+  el('fg-hair', j => blob((front ? HAIR_F : HAIR).map(p => headAt(j, p))));
   const body = layers.body; layers.body = [];
-  leg('hip', 'kn', 'an', 'toe', false);
+  if (!front) leg('hip1', 'kn', 'an', 'toe', false);
   const nearLeg = layers.body; layers.body = [];
-  arm('el', 'ha', false);
+  if (front) arm('sh2', 'el2', 'ha2', false);
+  arm('sh1', 'el', 'ha', false);
 
   const scene = m.scene ?? '';
   for (const [, cls, d] of scene.matchAll(/class="([^"]*)" d="([^"]+)"/g)) if (!cls.includes('cable')) pts.push(...pointsOf(d));
