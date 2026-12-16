@@ -86,7 +86,7 @@ const hang = (a, b, o = {}) => ({ anchor: 'ha', at: [66, 16], size: 0.8, scene: 
 const pulldown = (props, scene = '') => seat({ torso: 100, uarm: 80, farm: 86 }, { uarm: -115, farm: 75 }, props, { scene: SEAT + PAD('M62 65.7H78') + G('M74 68V77') + scene });
 const curl = props => stand({ uarm: -92, farm: -75 }, { farm: 95 }, props);
 const pushdown = () => stand({ torso: 82, uarm: -95, farm: 40 }, { farm: -88 }, [{ cable: [74, 10] }]);
-const row = props => stand({ torso: 30, thigh: -75, shin: -100 }, { uarm: 195, farm: -80 }, props);
+const row = props => stand({ torso: 30, thigh: -75, shin: -100 }, { uarm: -165, farm: -80 }, props);
 const hinge = (b, props = ['bar']) => stand({}, b, props);
 const lunge = (props, o = {}) => ({ anchor: 'an', at: [74, 90], props, bend2: -1, ...o,
   a: { ...STAND, thigh: -78, shin: -95, fx: 40, fy: 88, foot2: -30, ...o.a }, b: { thigh: -12, shin: -100, ...o.b } });
@@ -95,7 +95,7 @@ const legPress = (a, b, o = {}) => ({ anchor: 'hip', at: [42, 72], scene: PAD('M
 const thrust = (props, scene) => ({ anchor: 'an', at: [90, 90], scene, props,
   a: { torso: 155, thigh: 30, shin: -70, uarm: -25, farm: -25 }, b: { torso: 180, thigh: 0, shin: -88, uarm: 0, farm: 0 } });
 const kick = props => ({ anchor: 'an2', at: [50, 90], scene: PAD('M62.6 50.9L73.1 36') + G('M66 48L74 93'), props,
-  a: { torso: 55, uarm: -60, farm: -40, thigh: -100, shin: -60, thigh2: -90, shin2: -90 }, b: { thigh: 165, shin: 175 } });
+  a: { torso: 55, uarm: -60, farm: -40, thigh: -100, shin: -60, thigh2: -90, shin2: -90 }, b: { thigh: -195, shin: -185 } });
 const lying = { anchor: 'hip', at: [66, 86] };
 
 export const MOVES = {
@@ -114,8 +114,8 @@ export const MOVES = {
   cable_fly: front({ uarm: 15, farm: 10 }, { uarm: -55, farm: -160 }, [{ cable: [104, 8] }]),
   low_cable_fly: front({ uarm: -25, farm: -15 }, { uarm: -45, farm: 150 }, [{ cable: [104, 92] }]),
   pec_deck: seatF({ uarm: 0, farm: 90 }, { uarm: -60, farm: 110 }, ['elbow', 'elbow2'], { scene: SEATF_BACK }),
-  chest_press_machine: press({ uarm: 200, farm: 0 }, { uarm: -10, farm: 0 }, [34, 22]),
-  incline_chest_press_machine: press({ torso: 100, uarm: 215, farm: 20 }, { uarm: 25, farm: 25 }, [30, 44]),
+  chest_press_machine: press({ uarm: 200, farm: 0 }, { uarm: 350, farm: 0 }, [34, 22]),
+  incline_chest_press_machine: press({ torso: 100, uarm: 215, farm: 20 }, { uarm: 385, farm: 25 }, [30, 44]),
   pushup: { anchor: 'toe', at: [96, 90], bend: -1, flip: 1, a: { torso: 158, thigh: -22, shin: -22, foot: -100, uarm: -90, farm: -90, hx: 36, hy: 90 }, b: { torso: 170, thigh: -10, shin: -10 } },
   dips: { anchor: 'ha', at: [62, 50], scene: G('M44 50H84M80 50V93'), a: { torso: 84, uarm: -92, farm: -90, thigh: -100, shin: -150 }, b: { torso: 76, uarm: -145, farm: -55 } },
   dip_machine: { anchor: 'ha', at: [62, 50], scene: G('M44 50H84M80 50V93'), a: { torso: 84, uarm: -92, farm: -90, thigh: -100, shin: -150 }, b: { torso: 76, uarm: -145, farm: -55 } },
@@ -133,7 +133,7 @@ export const MOVES = {
   reverse_pec_deck: seatF({ uarm: -50, farm: 140 }, { uarm: 2, farm: 2 }, ['grip', 'grip2'], { scene: SEATF_BACK }),
   cable_rear_delt: front({ uarm: -45, farm: 150 }, { uarm: 5, farm: 5 }, [{ cable: [104, 30] }]),
   face_pull: stand({ torso: 95, uarm: 5, farm: 5 }, { uarm: 165, farm: 20 }, [{ cable: [110, 22] }]),
-  upright_row: stand({}, { uarm: 20, farm: 195 }, ['bar']),
+  upright_row: stand({}, { uarm: 20, farm: -165 }, ['bar']),
   shrug: stand({ lift: 0 }, { lift: 5 }, ['bar']),
   db_shrug: stand({ lift: 0 }, { lift: 5 }, ['db']),
   // Dos
@@ -147,11 +147,11 @@ export const MOVES = {
   seated_row: { anchor: 'hip', at: [40, 74], scene: PAD('M22 81H80') + G('M28 83.5V93M74 83.5V93M79.4 63L80.8 86'), props: [{ cable: [100, 74] }],
     a: { torso: 65, uarm: -5, farm: -5, thigh: 8, shin: -20, foot: 80 }, b: { torso: 95, uarm: -150, farm: 5 } },
   row_machine: seat({ torso: 88, uarm: -5, farm: -5 }, { uarm: -160, farm: 5 }, [{ lever: [96, 93] }], { scene: SEAT + PAD('M60.5 42V64') }),
-  chest_supported_row: stand({ torso: 40, thigh: -70, shin: -100, uarm: -90, farm: -90 }, { uarm: 195, farm: -95 }, ['db'], { scene: PAD('M52 70L82 46') + G('M60 64L58 93') }),
+  chest_supported_row: stand({ torso: 40, thigh: -70, shin: -100, uarm: -90, farm: -90 }, { uarm: -165, farm: -95 }, ['db'], { scene: PAD('M52 70L82 46') + G('M60 64L58 93') }),
   barbell_row: row(['bar']),
   tbar_row: row([{ lever: [16, 92] }, 'bar']),
   db_row: { anchor: 'an', at: [66, 90], scene: PAD('M54 77H104') + G('M58 79V93M100 79V93'), props: ['db'],
-    a: { torso: 15, thigh: -80, shin: -95, thigh2: -100, shin2: 180, foot2: 180, uarm: -90, farm: -90, uarm2: -95, farm2: -95 }, b: { uarm: 195, farm: -80 } },
+    a: { torso: 15, thigh: -80, shin: -95, thigh2: -100, shin2: 180, foot2: 180, uarm: -90, farm: -90, uarm2: -95, farm2: -95 }, b: { uarm: -165, farm: -80 } },
   pullover: lie({ uarm: 185, farm: 185 }, PRESS_B, ['db']),
   straight_arm_pulldown: stand({ torso: 75, uarm: 55, farm: 55 }, { uarm: -75, farm: -75 }, [{ cable: [108, 4] }]),
   inverted_row: { anchor: 'an', at: [101, 88], bend: -1, scene: G('M28 40H52M30 40V93M50 40V93'),
@@ -161,7 +161,7 @@ export const MOVES = {
   sumo_deadlift: { anchor: 'hip', at: [60, 63.6], props: ['bar'], a: { ...FRONT, uarm: -90, farm: -90, thigh: -30, shin: -75, foot: 0, ay: 63.6 }, b: { thigh: -50, shin: -62, ay: 60.3 } },
   good_morning: stand(BACKBAR, { torso: 25, uarm: -200, farm: -3, thigh: -65, shin: -95 }, ['back']),
   back_extension: { anchor: 'an', at: [100, 78], flip: 1, scene: PAD('M67.9 54.8L78.5 65.4') + G('M76 63L88 80M88 80L100 93M94 84H106'),
-    a: { torso: -125, thigh: -45, shin: -45, foot: 45, uarm: 0, farm: 170 }, b: { torso: 135, uarm: -100, farm: 70 } },
+    a: { torso: -125, thigh: -45, shin: -45, foot: 45, uarm: 0, farm: 170 }, b: { torso: -225, uarm: -100, farm: 70 } },
   back_extension_machine: seat({ torso: 55, uarm: -60, farm: 40 }, { torso: 100, uarm: -20, farm: 80 }, ['back'], { scene: SEAT }),
   // Bras
   barbell_curl: curl(['bar']),
@@ -181,7 +181,7 @@ export const MOVES = {
   cable_overhead_ext: stand({ torso: 65, uarm: 80, farm: 230 }, { farm: 70 }, [{ cable: [16, 34] }], { size: 0.9 }),
   skull_crusher: lie({ uarm: 105, farm: 200 }, { farm: 100 }, ['bar']),
   triceps_machine: seat({ uarm: -30, farm: 70 }, { farm: -40 }, [{ lever: 'el' }], { scene: SEAT + BACKREST + PAD('M59.8 55L75.8 63') }),
-  kickback: stand({ torso: 25, thigh: -75, shin: -100, uarm: 195, farm: -90 }, { farm: 195 }, ['db']),
+  kickback: stand({ torso: 25, thigh: -75, shin: -100, uarm: 195, farm: -90 }, { farm: -165 }, ['db']),
   bench_dips: { anchor: 'an', at: [64, 90], bend: 1, scene: PAD('M20 69.5H44') + G('M26 72V93M38 72V93'),
     a: { torso: 90, thigh: -20, shin: -80, foot: 0, uarm: -95, farm: -95, hx: 38, hy: 66 }, b: { thigh: 10, shin: -70 } },
   farmer_walk: { anchor: 'hip', at: [58, 54], props: ['db'], a: { ...STAND, thigh: -72, shin: -100, thigh2: -108, shin2: -82 }, b: { thigh: -108, shin: -82, thigh2: -72, shin2: -100 } },
@@ -231,5 +231,5 @@ export const MOVES = {
   // Both hands meet on the handle at each end (the two shoulders are a body-width apart from the front).
   cable_woodchop: { anchor: 'an', at: [62, 90], props: [{ cable: [104, 4] }], a: { ...FRONT, uarm: 28, farm: 134, uarm2: 24, farm2: 51 }, b: { torso: 100, uarm: -102, farm: 208, uarm2: -129, farm2: -26 } },
   side_bend: front({ uarm: -90, farm: -90, uarm2: -112, farm2: -60 }, { torso: 74, uarm2: -116, farm2: -90 }, ['db']), // free hand on the hip
-  pallof_press: stand({ uarm: 200, farm: 0 }, { uarm: -5, farm: -5 }, [{ cable: [10, 46] }]),
+  pallof_press: stand({ uarm: 200, farm: 0 }, { uarm: 355, farm: -5 }, [{ cable: [10, 46] }]),
 };

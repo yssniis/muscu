@@ -101,3 +101,24 @@ test('a hanging figure is framed without the floor, so it is drawn bigger', () =
     assert.ok(h < 90, `${id} ${h}`);
   }
 });
+test('a dumbbell is drawn over the hand that holds it, so it shows', () => {
+  const ids = Object.keys(MOVES).filter(id => MOVES[id].props?.some(p => p === 'db' || p === 'db2'));
+  assert.ok(ids.length > 20, `${ids.length}`);
+  for (const id of ids) {
+    const svg = moveSVG(MOVES[id], { animate: false });
+    assert.ok(svg.lastIndexOf('class="fg-metal"') > svg.lastIndexOf('class="fg-body"'), id);
+  }
+});
+test('a limb takes the short way between its two poses', () => {
+  // these really do swing past half a turn: curls up in front, pulldown elbows come down in front, sit-up arms swing over
+  const LONG_WAY = ['concentration_curl', 'lat_pulldown', 'lat_pulldown_close', 'lat_pulldown_machine', 'situp'];
+  const bad = [];
+  for (const [id, m] of Object.entries(MOVES)) {
+    if (LONG_WAY.includes(id)) continue;
+    for (const k of ['torso', 'uarm', 'farm', 'uarm2', 'farm2', 'thigh', 'shin', 'thigh2', 'shin2', 'foot', 'foot2']) {
+      const a = m.a[k] ?? m.b[k], b = m.b[k] ?? m.a[k];
+      if (Math.abs(b - a) > 180) bad.push(`${id}.${k}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});

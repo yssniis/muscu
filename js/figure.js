@@ -117,9 +117,10 @@ export function limbRoots(m, j) {
 export const chestDir = (m, j) => mul(perp(nrm(sub(j.sh, j.hip))), m.flip ? -1 : 1);
 const backOf = (j, d) => { const v = nrm(sub(j.sh, j.hip)); return [j.sh[0] + d * v[1], j.sh[1] - d * v[0]]; };
 // Load shown at a point: [point(j), size, layer, shape]; 'mid' sits behind the near arm, 'front' over everything.
+const fist = (el, ha) => (j, k) => add(j[ha], mul(nrm(sub(j[ha], j[el])), 1.2 * k)); // middle of the hand
 const LOADS = {
   bar: [j => j.ha, 7.5, 'mid', 'plate'], back: [j => backOf(j, 5), 7.5, 'mid', 'plate'], front: [j => backOf(j, -5), 6.5, 'mid', 'plate'],
-  hipbar: [j => [j.hip[0], j.hip[1] - 7], 7, 'mid', 'plate'], db: [j => j.ha, 3.5, 'mid', 'db'], db2: [j => j.ha2, 3.5, 'mid', 'db'],
+  hipbar: [j => [j.hip[0], j.hip[1] - 7], 7, 'mid', 'plate'], db: [fist('el', 'ha'), 3.5, 'front', 'db'], db2: [fist('el2', 'ha2'), 3.5, 'front', 'db'], // end-on, over the fist
   kb: [j => j.ha, 4.5, 'mid', 'kb'], wheel: [j => j.ha, 4.5, 'mid', 'wheel'], grip: [j => j.ha, 2.6, 'front', 'grip'], grip2: [j => j.ha2, 2.6, 'front', 'grip'],
   ankle: [j => j.an, 3.5, 'front', 'pad'], knee: [j => j.kn, 4, 'front', 'pad'], knee2: [j => j.kn2, 4, 'front', 'pad'],
   elbow: [j => j.el, 3.5, 'front', 'pad'], elbow2: [j => j.el2, 3.5, 'front', 'pad'],
@@ -218,7 +219,7 @@ export function drawFigure(m, fs, { animate = true, label = '', muscles = null }
       for (const sd of [-1, 1]) el('fg-metal', j => [[27, 7.5], [24.4, 5.5]].map(([x, h]) => capsule(add(c(j), [sd * x * k, -h * k]), add(c(j), [sd * x * k, h * k]), 1.4 * k, 1.4 * k)).join(''));
     } else if (typeof pr === 'string') {
       const [at, size, where, shape] = LOADS[pr];
-      layer = where; el('fg-metal', j => SHAPE[shape](at(j), size * k));
+      layer = where; el('fg-metal', j => SHAPE[shape](at(j, k), size * k));
     } else if (pr.cable) {
       const pul = pr.cable, end = j => j[pr.to ?? 'ha'], rest = Math.min(...fs.map(j => len(sub(end(j), pul))));
       layer = 'back';
