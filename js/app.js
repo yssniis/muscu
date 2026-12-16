@@ -1,4 +1,4 @@
-import { num, best, sessionStats, records, lastSets, prefill, summary, muscleScores, level, bmi, weekly, restLeft, thisWeek, nextTemplate } from './logic.js';
+import { num, best, sessionStats, records, lastSets, prefill, summary, muscleScores, level, bmi, weekly, restLeft, thisWeek, nextTemplate, byMuscle } from './logic.js';
 import { MUSCLES, EXERCISES, PROGRAMS } from './data.js';
 import { load, save, validateImport, getEx, uid, goalOf, SESSIONS_FILE, validateSessionsFile, mergeSessions } from './store.js';
 import { bodySVG } from './body.js';
@@ -7,7 +7,7 @@ import { MOVES, moveSVG } from './moves.js';
 
 const DAY = 86400000;
 let state = load();
-const ui = { view: state.current ? 'session' : 'home', id: null, prev: null, pick: null, side: 'front' };
+const ui = { view: state.current ? 'session' : 'home', id: null, prev: null, pick: null, side: 'front', cat: null };
 const app = document.getElementById('app');
 const $ = id => document.getElementById(id);
 
@@ -116,9 +116,11 @@ ${t.items.map((it, i) => `<div class="card"><div class="row"><b class="grow">${e
 <button class="danger-btn" data-act="delTpl">Supprimer cette séance</button>`;
 };
 
+// Built-in and visible custom exercises, by name, grouped by primary muscle (« Autres » last).
+const exGroups = () => byMuscle([...EXERCISES, ...state.custom.filter(e => !e.hidden)].sort((a, b) => a.name.localeCompare(b.name, 'fr')), Object.keys(MUSCLES));
+
 V.picker = () => {
-  const list = [...EXERCISES, ...state.custom.filter(e => !e.hidden)].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-  const groups = [...Object.keys(MUSCLES), ''].map(g => [g, list.filter(e => (MUSCLES[e.primary[0]] ? e.primary[0] : '') === g)]).filter(([, es]) => es.length);
+  const groups = exGroups();
   return `<div class="top"><button class="link" data-act="pickBack">‹ Retour</button></div><h1>Ajouter un exercice</h1>
 <input type="search" id="q" placeholder="Rechercher (nom ou muscle)" autocomplete="off" aria-label="Rechercher">
 <div class="fchips" role="group" aria-label="Filtrer par muscle"><button data-act="pgrp" data-g="" aria-pressed="true">Tout</button>${groups.map(([g]) => `<button data-act="pgrp" data-g="${g || 'autres'}" aria-pressed="false">${g ? MUSCLES[g] : 'Autres'}</button>`).join('')}</div>
@@ -269,12 +271,22 @@ ${custom.map(e => `<div class="card row"><span class="grow">${esc(e.name)}<small
 <p class="muted small">${EXERCISES.length} exercices intégrés · Muscu</p>`;
 };
 
+// One category at a time, so only its drawings animate.
+V.catalog = () => {
+  const groups = exGroups(), [cat, es] = groups.find(([g]) => g === ui.cat) ?? groups[0];
+  return `<h1>Exercices</h1>
+<div class="fchips" role="group" aria-label="Catégorie">${groups.map(([g]) => `<button data-act="cgrp" data-g="${g}" aria-pressed="${g === cat}">${g ? MUSCLES[g] : 'Autres'}</button>`).join('')}</div>
+<div class="cgrid">${es.map(e => `<button class="ccard" data-act="exView" data-id="${esc(e.id)}">${pic(e.id, 'cpic', true) || '<div class="cpic"></div>'}<b>${esc(e.name)}</b></button>`).join('')}</div>`;
+};
+
 // ---------- render ----------
-const TAB = { home: 'home', session: 'home', template: 'home', picker: 'home', exform: 'home', summary: 'home', history: 'history', detail: 'history', exercise: 'history', body: 'body', measures: 'measures', settings: 'settings' };
+const TAB = { home: 'home', session: 'home', template: 'home', picker: 'home', exform: 'home', summary: 'home', history: 'history', detail: 'history', exercise: 'history', catalog: 'catalog', body: 'body', measures: 'measures', settings: 'settings' };
 
 function render() {
   app.innerHTML = V[ui.view]();
-  for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.v === TAB[ui.view]);
+  const tab = (ui.view === 'exercise' && TAB[ui.prev?.view]) || TAB[ui.view]; // a sheet keeps the tab it was opened from
+  for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.v === tab);
+  if (ui.view === 'catalog') document.querySelector('.fchips [aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   wake(!!state.current);
   tick();
 }
@@ -413,6 +425,7 @@ const A = {
     $('flip').classList.toggle('back', d.s === 'back');
     for (const b of document.querySelectorAll('.seg button')) b.setAttribute('aria-pressed', b.dataset.s === d.s);
   },
+  cgrp: d => { ui.cat = d.g; render(); },
   pgrp: (d, el) => {
     for (const b of document.querySelectorAll('.fchips button')) b.setAttribute('aria-pressed', b === el);
     filterPicker();

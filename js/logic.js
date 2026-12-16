@@ -121,4 +121,10 @@ export function nextTemplate(templates, history) {
   return templates[(templates.findIndex(t => t.name === last?.name) + 1) % templates.length];
 }
 
+// Exercises grouped by their first primary muscle, in `muscles` order; unknown muscles last, under ''.
+export function byMuscle(list, muscles) {
+  const key = e => (muscles.includes(e.primary[0]) ? e.primary[0] : '');
+  return [...muscles, ''].map(g => [g, list.filter(e => key(e) === g)]).filter(([, es]) => es.length);
+}
+
 export const restLeft = (restEnd, now) => (restEnd ? Math.max(0, Math.ceil((restEnd - now) / 1000)) : 0);

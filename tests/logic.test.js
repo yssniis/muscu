@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { num, e1rm, best, sessionStats, records, lastSets, prefill, summary, muscleScores, level, bmi, weekly, restLeft, thisWeek, nextTemplate } from '../js/logic.js';
+import { num, e1rm, best, sessionStats, records, lastSets, prefill, summary, muscleScores, level, bmi, weekly, restLeft, thisWeek, nextTemplate, byMuscle } from '../js/logic.js';
 
 const DAY = 86400000;
 const now = new Date(2026, 11, 15, 12).getTime();
@@ -134,4 +134,10 @@ test('nextTemplate follows the last finished session by name, wraps, falls back 
   assert.equal(nextTemplate(T, [s('Ancien nom', 1)]).name, 'Push');
   assert.equal(nextTemplate(T, []).name, 'Push');
   assert.equal(nextTemplate([], [s('Push', 1)]), null);
+});
+
+test('byMuscle groups by first primary muscle, in muscle order, unknown muscles last', () => {
+  const list = [{ id: 'a', primary: ['lats'] }, { id: 'b', primary: ['pecs', 'triceps'] }, { id: 'c', primary: ['x'] }, { id: 'd', primary: ['pecs'] }];
+  assert.deepEqual(byMuscle(list, ['pecs', 'biceps', 'lats']).map(([g, es]) => [g, es.map(e => e.id)]),
+    [['pecs', ['b', 'd']], ['lats', ['a']], ['', ['c']]]);
 });

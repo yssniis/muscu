@@ -183,6 +183,13 @@ details summary::-webkit-details-marker { display: none; }
 .fchips button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .fchips [aria-pressed="true"], .seg [aria-pressed="true"] { background: var(--ac); color: var(--on-ac); }
 
+/* Exercise catalogue: one category in a grid of two */
+.cgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.ccard { display: block; text-align: left; background: var(--card); border-radius: 18px; padding: 6px 6px 10px; }
+.cpic { aspect-ratio: 6 / 5; }
+.cpic svg { display: block; width: 100%; height: 100%; }
+.ccard b { display: block; padding: 6px 6px 0; font-size: 14px; line-height: 1.25; }
+
 /* Body: front / back switch */
 .seg { display: flex; max-width: 260px; margin: 14px auto 6px; padding: 4px; border-radius: 999px; background: var(--card); }
 .seg button { flex: 1; min-height: 44px; border-radius: 999px; color: var(--mu); font-weight: 600; }
