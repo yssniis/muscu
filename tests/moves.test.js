@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MOVES, moveSVG, frames } from '../js/moves.js';
-import { frameBox, chestDir, limbRoots } from '../js/figure.js';
+import { frameBox, chestDir, limbRoots, drawFigure } from '../js/figure.js';
 import { EXERCISES } from '../js/data.js';
 
 test('every built-in exercise has a move', () => {
@@ -135,4 +135,13 @@ test('the Hammer Strength wide chest press is listed, its plate riding on the le
   assert.deepEqual(e && [e.primary, e.secondary], [['pecs'], ['delts_front', 'triceps']]);
   // a three-ring plate that moves with the press
   assert.match(moveSVG(MOVES.hammer_wide_chest), /class="fg-metal" d="M[^"M]*M[^"M]*M[^"M]*">\s*<animate/);
+});
+
+test('a whole category draws from scratch quickly: the catalogue animates its 16 chest exercises at once', () => {
+  const chest = EXERCISES.filter(e => e.primary[0] === 'pecs' && MOVES[e.id]).map(e => MOVES[e.id]);
+  assert.ok(chest.length >= 16, `${chest.length} chest exercises`);
+  const run = () => { const t0 = performance.now(); for (const m of chest) drawFigure(m, frames(m)); return performance.now() - t0; };
+  run(); // warm up
+  const best = Math.min(run(), run(), run(), run(), run());
+  assert.ok(best < 40, `${best.toFixed(1)} ms`);
 });

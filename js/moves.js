@@ -52,8 +52,8 @@ function at(m, t) {
 
 const N = 8;
 const EASE = [...Array(N + 1).keys()].map(i => 0.5 - 0.5 * Math.cos((Math.PI * i) / N));
-// One full cycle: A → B → back to A.
-export const frames = m => [...EASE, ...EASE.slice(0, -1).reverse()].map(t => at(m, t));
+// One full cycle: A → B → back to A; the way back reuses the way out's frames, so each is drawn once.
+export const frames = m => { const out = EASE.map(t => at(m, t)); return [...out, ...out.slice(0, -1).reverse()]; };
 
 // The drawing itself lives in figure.js; muscles = { primary, secondary } lights them up.
 // A drawing never changes, so each is computed once: a set tick re-renders the whole session.

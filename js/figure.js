@@ -12,7 +12,9 @@ const perp = d => [-d[1], d[0]]; // limb pointing down → points back; torso po
 const lerp = (a, b, t) => a + (b - a) * t;
 const mid = (a, b) => mul(add(a, b), 0.5);
 const r1 = n => Math.round(n * 10) / 10;
-const P = p => `${r1(p[0])} ${r1(p[1])}`;
+let box = null; // [x1, y1, x2, y2] of the drawing being made: drawFigure opens it, every point written into a path grows it
+const fit = (x, y) => { if (box) { box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y); } };
+const P = p => { const x = r1(p[0]), y = r1(p[1]); fit(x, y); return `${x} ${y}`; };
 const K = 0.5523; // cubic handle for a quarter circle
 
 // Tapered capsule A→B; bulgeL swells the +perp side, bulgeR the −perp side, at fraction `at`.
@@ -133,19 +135,20 @@ export function drawFigure(m, fs, { animate = true, label = '', muscles = null }
   const hi = {};
   for (const mu of muscles?.secondary ?? []) if (Object.hasOwn(parts, mu)) hi[parts[mu]] = 'fg-hi2';
   for (const mu of muscles?.primary ?? []) if (Object.hasOwn(parts, mu)) hi[parts[mu]] = 'fg-hi1';
+  const uniq = [...new Set(fs)], order = fs.map(j => uniq.indexOf(j)); // a back-and-forth move repeats its frames: draw each once
   // Each limb chain moves with its root (no move from the side).
-  fs = fs.map(j => {
+  fs = uniq.map(j => {
     const r = limbRoots(m, j), o = { ...j, sh1: r.sh, sh2: r.sh2, hip1: r.hip, hip2: r.hip2 };
     for (const [names, root, from] of [[['el', 'ha'], r.sh, j.sh], [['el2', 'ha2'], r.sh2, j.sh], [['kn', 'an', 'toe'], r.hip, j.hip], [['kn2', 'an2', 'toe2'], r.hip2, j.hip]])
       for (const n of names) o[n] = add(j[n], sub(root, from));
     return o;
   });
 
-  const pts = [], layers = { back: [], body: [], mid: [], front: [] };
+  box = [Infinity, Infinity, -Infinity, -Infinity];
+  const layers = { back: [], body: [], mid: [], front: [] };
   let layer = 'body';
   const el = (cls, fn) => {
-    const ds = fs.map(fn);
-    ds.forEach(d => pts.push(...pointsOf(d)));
+    const once = fs.map(fn), ds = order.map(i => once[i]);
     const a = animate && ds.some(d => d !== ds[0]) ? `<animate attributeName="d" dur="2.6s" repeatCount="indefinite" values="${ds.join(';')}"/>` : '';
     layers[layer].push(`<path class="${cls}" d="${ds[0]}">${a}</path>`);
   };
@@ -274,9 +277,11 @@ export function drawFigure(m, fs, { animate = true, label = '', muscles = null }
   const bits = (m.scene ?? '').match(/<path [^>]*\/>/g) ?? [];
   const rank = b => SCENE_ORDER[b.match(/class="([^"]*)"/)[1]] ?? 3;
   const scene = bits.sort((a, b) => rank(a) - rank(b)).join('');
-  for (const [, cls, d] of scene.matchAll(/class="([^"]*)" d="([^"]+)"/g)) if (!cls.includes('cable')) pts.push(...pointsOf(d));
+  for (const [, cls, d] of scene.matchAll(/class="([^"]*)" d="([^"]+)"/g)) if (!cls.includes('cable')) for (const [px, py] of pointsOf(d)) fit(px, py);
   // The floor joins the frame only when something comes down to it (not under a hanging figure).
-  const [x, y, w, h] = frameBox(Math.max(...pts.map(p => p[1])) > 88 ? pts.concat([[pts[0][0], 95]]) : pts);
+  if (box[3] > 88) box[3] = Math.max(box[3], 95);
+  const [x, y, w, h] = frameBox([box.slice(0, 2), box.slice(2)]);
+  box = null;
   return `<svg viewBox="${x} ${y} ${w} ${h}" class="move" role="img" aria-label="${esc(label)}">`
     + `<line class="fg-floor" x1="${x}" x2="${r1(x + w)}" y1="94" y2="94"/>${scene}`
     + layers.back.join('') + body.join('') + layers.mid.join('') + nearLeg.join('') + layers.body.join('') + layers.front.join('') + '</svg>';
