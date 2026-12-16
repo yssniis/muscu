@@ -72,6 +72,7 @@ export const EXERCISES = [
   // Pectoraux : machines, Smith, poulie
   E('chest_press_machine', 'Presse pectorale (machine)', ['pecs'], ['triceps', 'delts_front'], 90),
   E('incline_chest_press_machine', 'Presse pectorale inclinée (machine)', ['pecs'], ['delts_front', 'triceps'], 90),
+  E('hammer_wide_chest', 'Presse pectorale large (Hammer Strength)', ['pecs'], ['delts_front', 'triceps'], 90),
   E('smith_bench', 'Développé couché à la Smith', ['pecs'], ['triceps', 'delts_front'], 120),
   E('smith_incline', 'Développé incliné à la Smith', ['pecs'], ['delts_front', 'triceps'], 120),
   E('incline_fly', 'Écarté incliné haltères', ['pecs'], ['delts_front'], 60),

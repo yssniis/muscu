@@ -123,6 +123,8 @@ export const MOVES = {
   pec_deck: seatF({ uarm: 0, farm: 90 }, { uarm: -60, farm: 110 }, ['elbow', 'elbow2'], { scene: SEATF_BACK }),
   chest_press_machine: press({ uarm: 200, farm: 0 }, { uarm: 350, farm: 0 }, [34, 22]),
   incline_chest_press_machine: press({ torso: 100, uarm: 215, farm: 20 }, { uarm: 385, farm: 25 }, [30, 44]),
+  hammer_wide_chest: seat({ torso: 115, uarm: 240, farm: 30 }, { uarm: 385, farm: 25 }, [{ lever: [36, 20], horn: [0, -14] }],
+    { scene: PAD('M46 78.5H64M46.5 79.2L31.1 46.2') + G('M52 81V93') }),
   pushup: { anchor: 'toe', at: [96, 90], bend: -1, flip: 1, a: { torso: 158, thigh: -22, shin: -22, foot: -100, uarm: -90, farm: -90, hx: 36, hy: 90 }, b: { torso: 170, thigh: -10, shin: -10 } },
   dips: { anchor: 'ha', at: [62, 50], scene: G('M44 50H84M80 50V93'), a: { torso: 84, uarm: -92, farm: -90, thigh: -100, shin: -150 }, b: { torso: 76, uarm: -145, farm: -55 } },
   dip_machine: { anchor: 'ha', at: [62, 50], scene: G('M44 50H84M80 50V93'), a: { torso: 84, uarm: -92, farm: -90, thigh: -100, shin: -150 }, b: { torso: 76, uarm: -145, farm: -55 } },

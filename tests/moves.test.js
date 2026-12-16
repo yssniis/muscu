@@ -130,3 +130,9 @@ test('drawing an exercise again reuses the first drawing, so a set tick stays qu
   assert.ok(performance.now() - t0 < 20, `${(performance.now() - t0).toFixed(0)} ms for 20 redraws`);
   assert.notEqual(moveSVG(MOVES.bench, { muscles: { primary: ['pecs'] } }), moveSVG(MOVES.bench)); // muscles are part of the drawing
 });
+test('the Hammer Strength wide chest press is listed, its plate riding on the lever', () => {
+  const e = EXERCISES.find(x => x.id === 'hammer_wide_chest');
+  assert.deepEqual(e && [e.primary, e.secondary], [['pecs'], ['delts_front', 'triceps']]);
+  // a three-ring plate that moves with the press
+  assert.match(moveSVG(MOVES.hammer_wide_chest), /class="fg-metal" d="M[^"M]*M[^"M]*M[^"M]*">\s*<animate/);
+});

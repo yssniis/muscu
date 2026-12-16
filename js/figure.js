@@ -236,6 +236,11 @@ export function drawFigure(m, fs, { animate = true, label = '', muscles = null }
       const pivot = typeof pr.lever === 'string' ? j => j[pr.lever] : () => pr.lever, end = j => j[pr.to ?? 'ha'];
       layer = 'back'; // behind the body, so a machine arm never crosses the face
       el('fg-gear', j => capsule(pivot(j), end(j), 1.8, 1.4));
+      if (pr.horn) { // plate-loaded: a horn rigid with the lever, [along, across] from the handle, carries the plate
+        const horn = j => { const u = nrm(sub(end(j), pivot(j))); return add(end(j), add(mul(u, pr.horn[0]), mul(perp(u), pr.horn[1]))); };
+        el('fg-gear', j => capsule(end(j), horn(j), 1.4, 1.4));
+        el('fg-metal', j => SHAPE.plate(horn(j), 7));
+      }
       el('fg-metal', j => disc(pivot(j), 2.8) + disc(pivot(j), 1));
       layer = 'front'; el('fg-metal', j => (pr.to ? disc(end(j), 3 * k) + disc(end(j), 0.9 * k) : SHAPE.grip(end(j), 2.6 * k)));
     } else if (pr.sled) { // leg press: a platform against the soles, sliding along the rail with its plates
