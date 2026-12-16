@@ -56,8 +56,15 @@ const EASE = [...Array(N + 1).keys()].map(i => 0.5 - 0.5 * Math.cos((Math.PI * i
 export const frames = m => [...EASE, ...EASE.slice(0, -1).reverse()].map(t => at(m, t));
 
 // The drawing itself lives in figure.js; muscles = { primary, secondary } lights them up.
-export const moveSVG = (m, { animate = true, label = '', muscles = null } = {}) =>
-  drawFigure(m, animate ? frames(m) : [at(m, m.still ?? 1)], { animate, label, muscles });
+// A drawing never changes, so each is computed once: a set tick re-renders the whole session.
+const drawn = new WeakMap();
+export const moveSVG = (m, { animate = true, label = '', muscles = null } = {}) => {
+  const key = `${animate}|${label}|${muscles?.primary}|${muscles?.secondary}`;
+  if (!drawn.has(m)) drawn.set(m, new Map());
+  const cache = drawn.get(m);
+  if (!cache.has(key)) cache.set(key, drawFigure(m, animate ? frames(m) : [at(m, m.still ?? 1)], { animate, label, muscles }));
+  return cache.get(key);
+};
 
 // ---------- poses ----------
 // Scene strokes: frame rods and thicker padded surfaces, each over a dark outline (drawFigure layers the outlines first).

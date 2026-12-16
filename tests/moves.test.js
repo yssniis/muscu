@@ -122,3 +122,11 @@ test('a limb takes the short way between its two poses', () => {
   }
   assert.deepEqual(bad, []);
 });
+test('drawing an exercise again reuses the first drawing, so a set tick stays quick', () => {
+  const ids = ['pullup', 'barbell_row', 'lat_pulldown', 'seated_row', 'face_pull', 'barbell_curl']; // a Pull session
+  const draw = () => ids.map(id => moveSVG(MOVES[id], { muscles: EXERCISES.find(e => e.id === id) }));
+  const first = draw(), t0 = performance.now();
+  for (let i = 0; i < 20; i++) assert.deepEqual(draw(), first);
+  assert.ok(performance.now() - t0 < 20, `${(performance.now() - t0).toFixed(0)} ms for 20 redraws`);
+  assert.notEqual(moveSVG(MOVES.bench, { muscles: { primary: ['pecs'] } }), moveSVG(MOVES.bench)); // muscles are part of the drawing
+});
