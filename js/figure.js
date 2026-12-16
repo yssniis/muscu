@@ -269,7 +269,8 @@ export function drawFigure(m, fs, { animate = true, label = '', muscles = null }
   const rank = b => SCENE_ORDER[b.match(/class="([^"]*)"/)[1]] ?? 3;
   const scene = bits.sort((a, b) => rank(a) - rank(b)).join('');
   for (const [, cls, d] of scene.matchAll(/class="([^"]*)" d="([^"]+)"/g)) if (!cls.includes('cable')) pts.push(...pointsOf(d));
-  const [x, y, w, h] = frameBox(pts.concat([[pts[0][0], 95]]));
+  // The floor joins the frame only when something comes down to it (not under a hanging figure).
+  const [x, y, w, h] = frameBox(Math.max(...pts.map(p => p[1])) > 88 ? pts.concat([[pts[0][0], 95]]) : pts);
   return `<svg viewBox="${x} ${y} ${w} ${h}" class="move" role="img" aria-label="${esc(label)}">`
     + `<line class="fg-floor" x1="${x}" x2="${r1(x + w)}" y1="94" y2="94"/>${scene}`
     + layers.back.join('') + body.join('') + layers.mid.join('') + nearLeg.join('') + layers.body.join('') + layers.front.join('') + '</svg>';

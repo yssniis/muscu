@@ -95,3 +95,9 @@ test('a cable machine weight stack rises with the pull', () => {
   const svg = moveSVG(MOVES.seated_row);
   assert.match(svg, /class="fg-stack"[^>]*>\s*<animate/);
 });
+test('a hanging figure is framed without the floor, so it is drawn bigger', () => {
+  for (const id of ['pullup', 'chinup']) { // head above the bar at the top, feet well off the floor at the bottom
+    const h = +moveSVG(MOVES[id]).match(/viewBox="([^"]+)"/)[1].split(' ')[3];
+    assert.ok(h < 90, `${id} ${h}`);
+  }
+});
