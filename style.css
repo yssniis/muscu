@@ -115,23 +115,24 @@ details summary::-webkit-details-marker { display: none; }
 
 #toast { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 50%; transform: translateX(-50%); background: #1f2124; border: 1px solid var(--line); padding: 10px 18px; border-radius: 999px; z-index: 20; font-size: 14px; max-width: 90vw; box-shadow: 0 8px 24px #000c; pointer-events: none; }
 
-/* Exercise pictograms (js/moves.js) */
+/* Exercise drawings (js/figure.js) */
 [hidden] { display: none !important; }
 .item.pic { display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; }
 .thumb { flex: none; width: 60px; height: 50px; background: var(--bg); border-radius: 12px; }
 .thumb svg, .move-big svg { display: block; width: 100%; height: 100%; }
 .move-big { max-width: 300px; aspect-ratio: 6 / 5; margin: 4px auto 12px; background: var(--card); border-radius: 22px; }
-.mv-floor { stroke: #303237; stroke-width: 1.5; }
-.mv-gear { stroke: #4a4d55; stroke-width: 3.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.mv-limb, .mv-far { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 6.5; }
-.mv-limb { stroke: var(--tx); }
-.mv-far { stroke: #6a6e77; }
-.mv-torso { stroke-width: 9; }
-.mv-head { fill: var(--tx); }
-.mv-load { fill: var(--ac); }
-.mv-cable { stroke: #6a6e77; stroke-width: 1; }
-.mv-pulley { fill: #4a4d55; }
-.mv-lever { stroke: var(--ac); stroke-width: 2.5; stroke-linecap: round; }
+.fg-floor { stroke: #303237; stroke-width: 1.2; }
+.fg-body, .fg-far, .fg-line, .fg-hair, .fg-gear, .fg-metal, .fg-stack { stroke: #151618; stroke-width: .8; stroke-linejoin: round; }
+.fg-body { fill: #e9eaec; }
+.fg-far { fill: #7d818a; }
+.fg-line { fill: none; }
+.fg-hi1 { fill: var(--ac); }
+.fg-hi2 { fill: #8fae2a; }
+.fg-hair, .fg-gear, .fg-metal, .fg-stack { fill: #3b3e45; }
+.fg-cable { fill: none; stroke: #7d818a; stroke-width: .8; }
+.fg-edge, .fg-rod, .fg-pad { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.fg-edge { stroke: #151618; }
+.fg-rod, .fg-pad { stroke: #3b3e45; }
 
 /* Home dashboard */
 .hello h1 { margin-bottom: 4px; }
@@ -160,9 +161,12 @@ details summary::-webkit-details-marker { display: none; }
 .nx-name.long { font-size: 32px; }
 .nx-pic { flex: none; width: 110px; height: 92px; margin: -6px -8px 0 0; }
 .nx-pic svg { display: block; width: 100%; height: 100%; }
-.next .mv-floor { stroke: #0004; } .next .mv-gear { stroke: #0006; } .next .mv-far { stroke: #0005; }
-.next .mv-limb { stroke: #000; } .next .mv-head { fill: #000; } .next .mv-cable { stroke: #0007; } .next .mv-pulley { fill: #0007; }
-.next .mv-load { fill: #fff; stroke: #000; stroke-width: 1.5; } .next .mv-lever { stroke: #fff; }
+.next .fg-body, .next .fg-far, .next .fg-line, .next .fg-hair { stroke: var(--ac); }
+.next .fg-body { fill: #000; } .next .fg-far, .next .fg-hair { fill: #4d6312; }
+.next .fg-hi1 { fill: #fff; } .next .fg-hi2 { fill: #a9aaa6; }
+.next .fg-gear, .next .fg-metal, .next .fg-stack { fill: #6e8a1e; stroke: #000; }
+.next .fg-edge { stroke: #000; } .next .fg-rod, .next .fg-pad { stroke: #6e8a1e; }
+.next .fg-cable { stroke: #000a; } .next .fg-floor { stroke: #0004; }
 .play { position: absolute; right: 16px; bottom: 16px; width: 60px; height: 60px; border-radius: 50%; background: #000; display: grid; place-items: center; }
 .play svg { width: 26px; height: 26px; margin-left: 3px; fill: var(--ac); }
 
