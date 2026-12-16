@@ -91,3 +91,7 @@ test('a worked shoulder is drawn over its upper arm, so it shows', () => {
     assert.equal(svg.slice(svg.lastIndexOf('fg-hi1')).match(/class="fg-body"/g).length, 2, id);
   }
 });
+test('a cable machine weight stack rises with the pull', () => {
+  const svg = moveSVG(MOVES.seated_row);
+  assert.match(svg, /class="fg-stack"[^>]*>\s*<animate/);
+});

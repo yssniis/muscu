@@ -116,14 +116,16 @@ export function limbRoots(m, j) {
 // with the head on the left (push-up, plank…) sets `flip` so the chest turns to the floor.
 export const chestDir = (m, j) => mul(perp(nrm(sub(j.sh, j.hip))), m.flip ? -1 : 1);
 const backOf = (j, d) => { const v = nrm(sub(j.sh, j.hip)); return [j.sh[0] + d * v[1], j.sh[1] - d * v[0]]; };
-// Load shown at a point: [point(j), radius, layer]; 'mid' sits behind the near arm, 'front' over everything.
+// Load shown at a point: [point(j), size, layer, shape]; 'mid' sits behind the near arm, 'front' over everything.
 const LOADS = {
-  bar: [j => j.ha, 7.5, 'mid'], db: [j => j.ha, 3.5, 'mid'], db2: [j => j.ha2, 3.5, 'mid'], kb: [j => j.ha, 4.5, 'mid'],
-  wheel: [j => j.ha, 4.5, 'mid'], grip: [j => j.ha, 2.5, 'front'], grip2: [j => j.ha2, 2.5, 'front'],
-  back: [j => backOf(j, 5), 7.5, 'mid'], front: [j => backOf(j, -5), 6.5, 'mid'], hipbar: [j => [j.hip[0], j.hip[1] - 7], 7, 'mid'],
-  ankle: [j => j.an, 3.5, 'front'], knee: [j => j.kn, 4, 'front'], knee2: [j => j.kn2, 4, 'front'],
-  elbow: [j => j.el, 3.5, 'front'], elbow2: [j => j.el2, 3.5, 'front'], sled: [j => mid(j.an, j.toe), 6.5, 'front'],
+  bar: [j => j.ha, 7.5, 'mid', 'plate'], back: [j => backOf(j, 5), 7.5, 'mid', 'plate'], front: [j => backOf(j, -5), 6.5, 'mid', 'plate'],
+  hipbar: [j => [j.hip[0], j.hip[1] - 7], 7, 'mid', 'plate'], db: [j => j.ha, 3.5, 'mid', 'db'], db2: [j => j.ha2, 3.5, 'mid', 'db'],
+  kb: [j => j.ha, 4.5, 'mid', 'kb'], wheel: [j => j.ha, 4.5, 'mid', 'wheel'], grip: [j => j.ha, 2.6, 'front', 'grip'], grip2: [j => j.ha2, 2.6, 'front', 'grip'],
+  ankle: [j => j.an, 3.5, 'front', 'pad'], knee: [j => j.kn, 4, 'front', 'pad'], knee2: [j => j.kn2, 4, 'front', 'pad'],
+  elbow: [j => j.el, 3.5, 'front', 'pad'], elbow2: [j => j.el2, 3.5, 'front', 'pad'],
 };
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+const SCENE_ORDER = { 'fg-edge': 0, 'fg-rod': 1, 'fg-pad': 2 }; // every outline under every frame piece, pads on top
 
 export function drawFigure(m, fs, { animate = true, label = '', muscles = null } = {}) {
   const k = m.size ?? 1, F = m.flip ? -1 : 1, front = !!m.a.sym, parts = front ? PART_F : PART;
@@ -199,22 +201,47 @@ export function drawFigure(m, fs, { animate = true, label = '', muscles = null }
     part(j => capsule(j[ha], handEnd(j[el2], j[ha]), 1.9 * k, 1.6 * k), [], far);
   };
 
-  // Props at today's anchors (Task 3 of the plan draws them in detail).
+  // Equipment (spec item 3): plates, dumbbells, pads, cables with their weight stack, machine levers, leg-press sled.
+  const SHAPE = {
+    plate: (c, r) => disc(c, r) + disc(c, r * 0.62) + disc(c, r * 0.2), // rim, ring, hub
+    db: (c, r) => disc(c, r) + disc(c, r * 0.55),
+    kb: (c, r) => disc(add(c, [0, r * 0.95]), r) + disc(c, r * 0.6), // bell hanging under its handle
+    wheel: (c, r) => disc(c, r) + disc(c, r * 0.6) + disc(c, r * 0.22),
+    grip: (c, r) => capsule(add(c, [0, -r]), add(c, [0, r]), r * 0.46, r * 0.46),
+    pad: (c, r) => (front ? capsule(add(c, [0, -r]), add(c, [0, r]), r * 0.75, r * 0.75) : disc(c, r) + disc(c, r * 0.26)),
+  };
   for (const pr of m.props ?? []) {
-    if (typeof pr === 'string') {
-      const [at, rad, where] = LOADS[pr];
-      layer = where; el('fg-metal', j => disc(at(j), rad * (pr.startsWith('grip') ? 1 : k)));
-      continue;
-    }
-    const end = j => j[pr.to ?? 'ha'];
-    if (pr.cable) {
-      layer = 'back'; el('fg-metal', () => disc(pr.cable, 2.5));
-      layer = 'mid'; el('fg-cable', j => segment(pr.cable, end(j)));
-      layer = 'front'; el('fg-metal', j => disc(end(j), 2.5));
-    } else {
-      const pivot = typeof pr.lever === 'string' ? j => j[pr.lever] : () => pr.lever;
-      layer = 'mid'; el('fg-gear', j => capsule(pivot(j), end(j), 1.3, 1.3));
-      layer = 'front'; el('fg-metal', j => disc(end(j), 3));
+    if (pr === 'bar' && front) { // from the front the bar runs across both hands, plates edge-on at its ends
+      layer = 'mid';
+      const c = j => mid(j.ha, j.ha2);
+      el('fg-metal', j => capsule(add(c(j), [-32 * k, 0]), add(c(j), [32 * k, 0]), 0.9 * k, 0.9 * k));
+      for (const sd of [-1, 1]) el('fg-metal', j => [[27, 7.5], [24.4, 5.5]].map(([x, h]) => capsule(add(c(j), [sd * x * k, -h * k]), add(c(j), [sd * x * k, h * k]), 1.4 * k, 1.4 * k)).join(''));
+    } else if (typeof pr === 'string') {
+      const [at, size, where, shape] = LOADS[pr];
+      layer = where; el('fg-metal', j => SHAPE[shape](at(j), size * k));
+    } else if (pr.cable) {
+      const pul = pr.cable, end = j => j[pr.to ?? 'ha'], rest = Math.min(...fs.map(j => len(sub(end(j), pul))));
+      layer = 'back';
+      if (pul[0] <= 24 || pul[0] >= 96) { // a column at the edge: its stack rises by the cable's extra length
+        const cx = pul[0] + (pul[0] >= 96 ? 5 : -5), lift = j => Math.min(16, len(sub(end(j), pul)) - rest);
+        el('fg-gear', () => [[[cx - 6, 92], [cx - 6, 6]], [[cx + 6, 92], [cx + 6, 6]], [[cx - 6, 6], [cx + 6, 6]]].map(([a, b]) => capsule(a, b, 1.3, 1.3)).join(''));
+        el('fg-cable', j => `M${P(pul)}L${P([pul[0], 9.5])}L${P([cx, 9.5])}L${P([cx, 67.1 - lift(j)])}`);
+        for (let i = 0; i < 7; i++) el('fg-stack', j => { const y = 89 - i * 3.4 - (i > 2 ? lift(j) : 0); return capsule([cx - 3, y], [cx + 3, y], 1.5, 1.5); });
+      }
+      el('fg-metal', () => disc(pul, 2.6) + disc(pul, 0.9));
+      layer = 'mid'; el('fg-cable', j => segment(pul, end(j)));
+      layer = 'front'; el('fg-metal', j => (pr.to ? disc(end(j), 1.8 * k) : SHAPE.grip(end(j), 2.6 * k)));
+    } else if (pr.lever) {
+      const pivot = typeof pr.lever === 'string' ? j => j[pr.lever] : () => pr.lever, end = j => j[pr.to ?? 'ha'];
+      layer = 'back'; // behind the body, so a machine arm never crosses the face
+      el('fg-gear', j => capsule(pivot(j), end(j), 1.8, 1.4));
+      el('fg-metal', j => disc(pivot(j), 2.8) + disc(pivot(j), 1));
+      layer = 'front'; el('fg-metal', j => (pr.to ? disc(end(j), 3 * k) + disc(end(j), 0.9 * k) : SHAPE.grip(end(j), 2.6 * k)));
+    } else if (pr.sled) { // leg press: a platform against the soles, sliding along the rail with its plates
+      const u = nrm(pr.sled), v = perp(u);
+      const face = j => { const h = heel(j.an, j.toe), c = mid(h, j.toe); return add(c, mul(u, Math.max(dot(sub(h, c), u), dot(sub(j.toe, c), u)) + 2.2 * k)); };
+      layer = 'back'; el('fg-metal', j => SHAPE.plate(add(face(j), add(mul(u, 7.5 * k), mul(v, -1.5 * k))), 6.5 * k));
+      layer = 'front'; el('fg-gear', j => capsule(add(face(j), mul(v, -10 * k)), add(face(j), mul(v, 10 * k)), 1.6 * k, 1.6 * k));
     }
   }
   layer = 'body';
@@ -238,7 +265,9 @@ export function drawFigure(m, fs, { animate = true, label = '', muscles = null }
   if (front) arm('sh2', 'el2', 'ha2', false);
   arm('sh1', 'el', 'ha', false);
 
-  const scene = m.scene ?? '';
+  const bits = (m.scene ?? '').match(/<path [^>]*\/>/g) ?? [];
+  const rank = b => SCENE_ORDER[b.match(/class="([^"]*)"/)[1]] ?? 3;
+  const scene = bits.sort((a, b) => rank(a) - rank(b)).join('');
   for (const [, cls, d] of scene.matchAll(/class="([^"]*)" d="([^"]+)"/g)) if (!cls.includes('cable')) pts.push(...pointsOf(d));
   const [x, y, w, h] = frameBox(pts.concat([[pts[0][0], 95]]));
   return `<svg viewBox="${x} ${y} ${w} ${h}" class="move" role="img" aria-label="${esc(label)}">`

@@ -60,27 +60,30 @@ export const moveSVG = (m, { animate = true, label = '', muscles = null } = {}) 
   drawFigure(m, animate ? frames(m) : [at(m, m.still ?? 1)], { animate, label, muscles });
 
 // ---------- poses ----------
-const G = d => `<path class="mv-gear" d="${d}"/>`;
-const RAIL = x => `<path class="mv-cable" d="M${x} 4V93"/>`;
+// Scene strokes: frame rods and thicker padded surfaces, each over a dark outline (drawFigure layers the outlines first).
+const stroke = (cls, w) => d => `<path class="fg-edge" d="${d}" stroke-width="${w + 1.6}"/><path class="${cls}" d="${d}" stroke-width="${w}"/>`;
+const G = stroke('fg-rod', 2.6), PAD = stroke('fg-pad', 5);
+const RAIL = x => `<path class="fg-cable" d="M${x} 4V93"/>`;
 const STAND = { torso: 90, uarm: -90, farm: -90, thigh: -90, shin: -90 };
 const FRONT = { sym: 1, torso: 90, uarm: -80, farm: -85, thigh: -84, shin: -90 };
 const stand = (a, b, props, o = {}) => ({ anchor: 'an', at: [58, 90], props, ...o, a: { ...STAND, ...a }, b });
 const front = (a, b, props, o = {}) => ({ anchor: 'an', at: [66, 90], props, ...o, a: { ...FRONT, ...a }, b });
 
-const BENCH = G('M30 65H90M36 65V93M84 65V93');
+const BENCH = PAD('M30 67.6H90') + G('M36 70V93M84 70V93');
 const lie = (a, b, props, o = {}) => ({ anchor: 'hip', at: [76, 60], scene: BENCH, props, ...o, a: { torso: 180, thigh: -40, shin: -95, ...a }, b });
-const INCLINE = G('M77 67L49 48M70 67H88M80 67V93M62 59L58 93');
+const INCLINE = PAD('M74 71.3L46 52.3M70 69H88') + G('M80 71V93M60 62L57 93');
 const incl = (a, b, props, o = {}) => ({ anchor: 'hip', at: [74, 62], scene: INCLINE, props, ...o, a: { torso: 145, thigh: -30, shin: -95, ...a }, b });
-const SEAT = G('M40 77H64M52 77V93'), BACKREST = G('M46 76L45 38');
+const SEAT = PAD('M40 78.5H64') + G('M52 81V93'), BACKREST = PAD('M44.4 76L43.2 38');
 const seat = (a, b, props, o = {}) => ({ anchor: 'hip', at: [52, 72], scene: SEAT + BACKREST, props, ...o, a: { torso: 92, thigh: 0, shin: -90, uarm: -80, farm: -20, ...a }, b });
-const seatF = (a, b, props, o = {}) => ({ anchor: 'hip', at: [60, 62], scene: G('M44 66H76M60 66V93'), props, ...o, a: { sym: 1, torso: 90, uarm: -80, farm: -85, thigh: -30, shin: -90, ...a }, b });
+const SEATF_BACK = stroke('fg-pad', 13)('M60 64V36') + PAD('M46 68.5H74') + G('M60 71V93');
+const seatF = (a, b, props, o = {}) => ({ anchor: 'hip', at: [60, 62], scene: PAD('M46 68.5H74') + G('M60 71V93'), props, ...o, a: { sym: 1, torso: 90, uarm: -80, farm: -85, thigh: -30, shin: -90, ...a }, b });
 
 const PRESS_A = { uarm: -55, farm: 95 }, PRESS_B = { uarm: 90, farm: 90 };
 const BACKBAR = { uarm: -135, farm: 62 };
 const SQUAT_B = { thigh: -5, shin: -112 };
 const PULLBAR = G('M34 16H92M36 16V6M90 16V6');
 const hang = (a, b, o = {}) => ({ anchor: 'ha', at: [66, 16], size: 0.8, scene: PULLBAR, ...o, a: { torso: 96, uarm: 74, farm: 84, thigh: -100, shin: -160, ...a }, b });
-const pulldown = (props, scene = '') => seat({ torso: 100, uarm: 80, farm: 86 }, { uarm: -115, farm: 75 }, props, { scene: SEAT + G('M62 63H78M74 63V77') + scene });
+const pulldown = (props, scene = '') => seat({ torso: 100, uarm: 80, farm: 86 }, { uarm: -115, farm: 75 }, props, { scene: SEAT + PAD('M62 65.7H78') + G('M74 68V77') + scene });
 const curl = props => stand({ uarm: -92, farm: -75 }, { farm: 95 }, props);
 const pushdown = () => stand({ torso: 82, uarm: -95, farm: 40 }, { farm: -88 }, [{ cable: [74, 4] }]);
 const row = props => stand({ torso: 30, thigh: -75, shin: -100 }, { uarm: 195, farm: -80 }, props);
@@ -88,10 +91,10 @@ const hinge = (b, props = ['bar']) => stand({}, b, props);
 const lunge = (props, o = {}) => ({ anchor: 'an', at: [74, 90], props, bend2: -1, ...o,
   a: { ...STAND, thigh: -78, shin: -95, fx: 40, fy: 88, foot2: -30, ...o.a }, b: { thigh: -12, shin: -100, ...o.b } });
 const press = (a, b, lever) => seat({ torso: 95, ...a }, b, [{ lever }]);
-const legPress = (a, b, o = {}) => ({ anchor: 'hip', at: [42, 72], scene: G('M44 78L24 58M40 78H56M48 78V93M54 88L104 38'), props: ['sled'], ...o, a: { torso: 135, uarm: -50, farm: -40, ...a }, b });
+const legPress = (a, b, o = {}) => ({ anchor: 'hip', at: [42, 72], scene: PAD('M40.6 81.4L20.6 61.4M40 79H56') + G('M48 81V93M54 88L104 38'), props: [{ sled: [1, -1] }], ...o, a: { torso: 135, uarm: -50, farm: -40, ...a }, b });
 const thrust = (props, scene) => ({ anchor: 'an', at: [90, 90], scene, props,
   a: { torso: 155, thigh: 30, shin: -70, uarm: -25, farm: -25 }, b: { torso: 180, thigh: 0, shin: -88, uarm: 0, farm: 0 } });
-const kick = props => ({ anchor: 'an2', at: [50, 90], scene: G('M66 38L84 50'), props,
+const kick = props => ({ anchor: 'an2', at: [50, 90], scene: PAD('M66 38L84 50'), props,
   a: { torso: 55, uarm: -60, farm: -40, thigh: -100, shin: -60, thigh2: -90, shin2: -90 }, b: { thigh: 165, shin: 175 } });
 const lying = { anchor: 'hip', at: [66, 86] };
 
@@ -101,7 +104,7 @@ export const MOVES = {
   db_bench: lie(PRESS_A, PRESS_B, ['db']),
   close_grip_bench: lie({ uarm: -65, farm: 100 }, PRESS_B, ['bar']),
   smith_bench: lie(PRESS_A, PRESS_B, ['bar'], { scene: BENCH + RAIL(52) }),
-  decline_bench: { anchor: 'hip', at: [80, 57], scene: G('M88 61L40 73M44 72V93M84 62V93M90 76H102'), props: ['bar'],
+  decline_bench: { anchor: 'hip', at: [80, 57], scene: PAD('M88.4 62.8L40.4 74.8') + G('M44 75V93M84 65V93M90 76H102'), props: ['bar'],
     a: { torso: 200, thigh: -20, shin: -100, uarm: -60, farm: 100 }, b: PRESS_B },
   incline_bench: incl({ uarm: -70, farm: 110 }, { uarm: 95, farm: 95 }, ['bar']),
   incline_db: incl({ uarm: -70, farm: 110 }, { uarm: 95, farm: 95 }, ['db']),
@@ -110,7 +113,7 @@ export const MOVES = {
   incline_fly: incl({ uarm: -80, farm: 130 }, { uarm: 95, farm: 95 }, ['db']),
   cable_fly: front({ uarm: 15, farm: 10 }, { uarm: -55, farm: -160 }, [{ cable: [104, 8] }]),
   low_cable_fly: front({ uarm: -25, farm: -15 }, { uarm: -45, farm: 150 }, [{ cable: [104, 92] }]),
-  pec_deck: seatF({ uarm: 0, farm: 90 }, { uarm: -60, farm: 110 }, ['elbow', 'elbow2'], { scene: G('M44 66H76M60 66V93M60 64V18') }),
+  pec_deck: seatF({ uarm: 0, farm: 90 }, { uarm: -60, farm: 110 }, ['elbow', 'elbow2'], { scene: SEATF_BACK }),
   chest_press_machine: press({ uarm: 200, farm: 0 }, { uarm: -10, farm: 0 }, [34, 22]),
   incline_chest_press_machine: press({ torso: 100, uarm: 215, farm: 20 }, { uarm: 25, farm: 25 }, [30, 44]),
   pushup: { anchor: 'toe', at: [96, 90], bend: -1, flip: 1, a: { torso: 158, thigh: -22, shin: -22, foot: -100, uarm: -90, farm: -90, hx: 36, hy: 90 }, b: { torso: 170, thigh: -10, shin: -10 } },
@@ -127,7 +130,7 @@ export const MOVES = {
   lateral_raise_machine: seatF({ uarm: -75, farm: -20 }, { uarm: 5, farm: 60 }, ['elbow', 'elbow2']),
   front_raise: stand({ uarm: -85, farm: -85 }, { uarm: 0, farm: 0 }, ['db']),
   rear_delt_fly: stand({ torso: 25, thigh: -75, shin: -100, uarm: -95, farm: -95 }, { uarm: -170, farm: -175 }, ['db']),
-  reverse_pec_deck: seatF({ uarm: -50, farm: 140 }, { uarm: 2, farm: 2 }, ['grip', 'grip2'], { scene: G('M44 66H76M60 66V93M60 64V18') }),
+  reverse_pec_deck: seatF({ uarm: -50, farm: 140 }, { uarm: 2, farm: 2 }, ['grip', 'grip2'], { scene: SEATF_BACK }),
   cable_rear_delt: front({ uarm: -45, farm: 150 }, { uarm: 5, farm: 5 }, [{ cable: [104, 30] }]),
   face_pull: stand({ torso: 95, uarm: 5, farm: 5 }, { uarm: 165, farm: 20 }, [{ cable: [110, 22] }]),
   upright_row: stand({}, { uarm: 20, farm: 195 }, ['bar']),
@@ -141,13 +144,13 @@ export const MOVES = {
   lat_pulldown: pulldown([{ cable: [56, 2] }]),
   lat_pulldown_close: pulldown([{ cable: [56, 2] }]),
   lat_pulldown_machine: pulldown([{ lever: [22, 8] }]),
-  seated_row: { anchor: 'hip', at: [40, 74], scene: G('M26 79H60M30 79V93M56 79V93M79 64V86'), props: [{ cable: [100, 74] }],
+  seated_row: { anchor: 'hip', at: [40, 74], scene: PAD('M22 81H80') + G('M28 83.5V93M74 83.5V93M79.4 63L80.8 86'), props: [{ cable: [100, 74] }],
     a: { torso: 65, uarm: -5, farm: -5, thigh: 8, shin: -20, foot: 80 }, b: { torso: 95, uarm: -150, farm: 5 } },
-  row_machine: seat({ torso: 88, uarm: -5, farm: -5 }, { uarm: -160, farm: 5 }, [{ lever: [96, 93] }], { scene: SEAT + G('M59 42V64') }),
-  chest_supported_row: stand({ torso: 40, thigh: -70, shin: -100, uarm: -90, farm: -90 }, { uarm: 195, farm: -95 }, ['db'], { scene: G('M52 70L82 46M60 64L58 93') }),
+  row_machine: seat({ torso: 88, uarm: -5, farm: -5 }, { uarm: -160, farm: 5 }, [{ lever: [96, 93] }], { scene: SEAT + PAD('M60.5 42V64') }),
+  chest_supported_row: stand({ torso: 40, thigh: -70, shin: -100, uarm: -90, farm: -90 }, { uarm: 195, farm: -95 }, ['db'], { scene: PAD('M52 70L82 46') + G('M60 64L58 93') }),
   barbell_row: row(['bar']),
   tbar_row: row([{ lever: [16, 92] }, 'bar']),
-  db_row: { anchor: 'an', at: [66, 90], scene: G('M54 77H104M58 77V93M100 77V93'), props: ['db'],
+  db_row: { anchor: 'an', at: [66, 90], scene: PAD('M54 77H104') + G('M58 79V93M100 79V93'), props: ['db'],
     a: { torso: 15, thigh: -80, shin: -95, thigh2: -100, shin2: 180, foot2: 180, uarm: -90, farm: -90, uarm2: -95, farm2: -95 }, b: { uarm: 195, farm: -80 } },
   pullover: lie({ uarm: 185, farm: 185 }, PRESS_B, ['db']),
   straight_arm_pulldown: stand({ torso: 75, uarm: 55, farm: 55 }, { uarm: -75, farm: -75 }, [{ cable: [108, 4] }]),
@@ -157,7 +160,7 @@ export const MOVES = {
   rack_pull: stand({ torso: 55, thigh: -50, shin: -95 }, { torso: 90, thigh: -90, shin: -90 }, ['bar'], { scene: G('M68 72H84M82 30V93') }),
   sumo_deadlift: { anchor: 'hip', at: [60, 63.6], props: ['bar'], a: { ...FRONT, uarm: -90, farm: -90, thigh: -30, shin: -75, foot: 0, ay: 63.6 }, b: { thigh: -50, shin: -62, ay: 60.3 } },
   good_morning: stand(BACKBAR, { torso: 25, uarm: -200, farm: -3, thigh: -65, shin: -95 }, ['back']),
-  back_extension: { anchor: 'an', at: [100, 78], flip: 1, scene: G('M58 54L74 62M88 80L100 93M94 84H106'),
+  back_extension: { anchor: 'an', at: [100, 78], flip: 1, scene: PAD('M58 54L74 62') + G('M88 80L100 93M94 84H106'),
     a: { torso: -125, thigh: -45, shin: -45, foot: 45, uarm: 0, farm: 170 }, b: { torso: 135, uarm: -100, farm: 70 } },
   back_extension_machine: seat({ torso: 55, uarm: -60, farm: 40 }, { torso: 100, uarm: -20, farm: 80 }, ['back'], { scene: SEAT }),
   // Bras
@@ -167,8 +170,8 @@ export const MOVES = {
   db_curl: curl(['db']),
   hammer_curl: curl(['db']),
   cable_curl: curl([{ cable: [82, 92] }]),
-  preacher_curl: stand({ torso: 75, uarm: -40, farm: -30 }, { farm: 100 }, ['bar'], { scene: G('M56 52L78 72M70 66V93') }),
-  preacher_curl_machine: stand({ torso: 75, uarm: -40, farm: -30 }, { farm: 100 }, [{ lever: 'el' }], { scene: G('M56 52L78 72M70 66V93') }),
+  preacher_curl: stand({ torso: 75, uarm: -40, farm: -30 }, { farm: 100 }, ['bar'], { scene: PAD('M56 52L78 72') + G('M70 68V93') }),
+  preacher_curl_machine: stand({ torso: 75, uarm: -40, farm: -30 }, { farm: 100 }, [{ lever: 'el' }], { scene: PAD('M56 52L78 72') + G('M70 68V93') }),
   incline_db_curl: incl({ uarm: -100, farm: -100 }, { farm: 80 }, ['db']),
   concentration_curl: seat({ torso: 55, thigh: 5, shin: -95, uarm: -80, farm: -80 }, { farm: 110 }, ['db'], { scene: SEAT }),
   wrist_curl: seat({ torso: 70, uarm: -40, farm: -15 }, { farm: 15 }, ['bar'], { scene: SEAT }),
@@ -177,9 +180,9 @@ export const MOVES = {
   overhead_ext: stand({ uarm: 95, farm: 250 }, { farm: 95 }, ['db'], { size: 0.9 }),
   cable_overhead_ext: stand({ torso: 65, uarm: 80, farm: 230 }, { farm: 70 }, [{ cable: [16, 34] }], { size: 0.9 }),
   skull_crusher: lie({ uarm: 105, farm: 200 }, { farm: 100 }, ['bar']),
-  triceps_machine: seat({ uarm: -30, farm: 70 }, { farm: -40 }, [{ lever: 'el' }], { scene: SEAT + BACKREST + G('M58 58L74 66') }),
+  triceps_machine: seat({ uarm: -30, farm: 70 }, { farm: -40 }, [{ lever: 'el' }], { scene: SEAT + BACKREST + PAD('M59.8 55L75.8 63') }),
   kickback: stand({ torso: 25, thigh: -75, shin: -100, uarm: 195, farm: -90 }, { farm: 195 }, ['db']),
-  bench_dips: { anchor: 'an', at: [64, 90], bend: 1, scene: G('M20 68H44M26 68V93M38 68V93'),
+  bench_dips: { anchor: 'an', at: [64, 90], bend: 1, scene: PAD('M20 69.5H44') + G('M26 72V93M38 72V93'),
     a: { torso: 90, thigh: -20, shin: -80, foot: 0, uarm: -95, farm: -95, hx: 38, hy: 66 }, b: { thigh: 10, shin: -70 } },
   farmer_walk: { anchor: 'hip', at: [58, 54], props: ['db'], a: { ...STAND, thigh: -72, shin: -100, thigh2: -108, shin2: -82 }, b: { thigh: -108, shin: -82, thigh2: -72, shin2: -100 } },
   // Jambes
@@ -190,27 +193,27 @@ export const MOVES = {
   hack_squat: stand({ torso: 78, ...BACKBAR, thigh: -82, shin: -98 }, { torso: 72, uarm: -150, farm: 50, thigh: -10, shin: -125 }, ['back'], { at: [66, 90], scene: G('M30 93L52 14') }),
   pendulum_squat: stand({ torso: 78, ...BACKBAR, thigh: -82, shin: -98 }, { torso: 72, uarm: -150, farm: 50, thigh: -10, shin: -125 }, ['back', { lever: [100, 6], to: 'sh' }], { at: [66, 90] }),
   leg_press: legPress({ thigh: 70, shin: -10, foot: 105 }, { thigh: 38, shin: 30, foot: 120 }),
-  leg_press_horizontal: { anchor: 'hip', at: [40, 70], scene: G('M42 75L28 46M36 75H56M46 75V93'), props: ['sled'],
+  leg_press_horizontal: { anchor: 'hip', at: [40, 70], scene: PAD('M35.2 77.5L21.2 48.5M34 77H56') + G('M46 79.5V93'), props: [{ sled: [1, 0] }],
     a: { torso: 110, uarm: -60, farm: -30, thigh: 50, shin: -45, foot: 90 }, b: { thigh: 2, shin: -2, foot: 95 } },
   calf_press: legPress({ thigh: 38, shin: 30, foot: 125 }, { foot: 85 }),
   leg_extension: seat({ torso: 95 }, { shin: 5 }, ['ankle']),
-  seated_leg_curl: seat({ torso: 95, shin: -5 }, { shin: -115 }, ['ankle'], { scene: SEAT + BACKREST + G('M60 64H80') }),
-  leg_curl: { anchor: 'hip', at: [66, 60], flip: 1, scene: G('M26 65H90M32 65V93M84 65V93'), props: ['ankle'],
+  seated_leg_curl: seat({ torso: 95, shin: -5 }, { shin: -115 }, ['ankle'], { scene: SEAT + BACKREST + PAD('M60 65.7H80') }),
+  leg_curl: { anchor: 'hip', at: [66, 60], flip: 1, scene: PAD('M26 67.5H90') + G('M32 70V93M84 70V93'), props: ['ankle'],
     a: { torso: 178, uarm: -100, farm: 182, thigh: -2, shin: -2, foot: -90 }, b: { shin: 115 } },
   lunge: lunge([]),
   walking_lunge: lunge(['db']),
-  bulgarian_split: lunge(['db'], { scene: G('M14 66H40M18 66V93M36 66V93'), a: { fx: 30, fy: 60, foot2: 190 } }),
-  step_up: { anchor: 'an', at: [80, 73], scene: G('M66 77H98M66 77V93M98 77V93'), bend2: -1,
+  bulgarian_split: lunge(['db'], { scene: PAD('M14 64H40') + G('M18 66.5V93M36 66.5V93'), a: { fx: 30, fy: 60, foot2: 190 } }),
+  step_up: { anchor: 'an', at: [80, 73], scene: PAD('M66 78H98') + G('M66 80.5V93M98 80.5V93'), bend2: -1,
     size: 0.9, a: { ...STAND, thigh: -40, shin: -100, fx: 48, fy: 88, foot2: -20 }, b: { thigh: -90, shin: -90, fx: 74, fy: 80 } },
   rdl: hinge({ torso: 35, thigh: -55, shin: -95 }),
   stiff_leg_dl: hinge({ torso: 25, thigh: -70, shin: -92 }),
-  hip_thrust: thrust(['hipbar'], G('M14 70H40M20 70V93M34 70V93')),
-  hip_thrust_machine: thrust(['hipbar'], G('M14 70H40M20 70V93M34 70V93M72 60V30')),
+  hip_thrust: thrust(['hipbar'], PAD('M14 70H40') + G('M20 72.5V93M34 72.5V93')),
+  hip_thrust_machine: thrust(['hipbar'], PAD('M14 70H40') + G('M20 72.5V93M34 72.5V93M72 60V30')),
   glute_bridge: { anchor: 'an', at: [88, 90], a: { torso: 180, thigh: 35, shin: -60, uarm: -5, farm: -5 }, b: { torso: 207, thigh: 0, shin: -85 } },
   glute_kickback_machine: kick(['ankle']),
   cable_kickback: kick([{ cable: [104, 92], to: 'an' }]),
-  adductor_machine: seatF({ thigh: -25 }, { thigh: -60 }, ['knee', 'knee2'], { at: [60, 56], scene: G('M44 60H76M60 60V93') }),
-  abductor_machine: seatF({ thigh: -60 }, { thigh: -25 }, ['knee', 'knee2'], { at: [60, 56], scene: G('M44 60H76M60 60V93') }),
+  adductor_machine: seatF({ thigh: -25 }, { thigh: -60 }, ['knee', 'knee2'], { at: [60, 56], scene: PAD('M46 62.5H74') + G('M60 65V93') }),
+  abductor_machine: seatF({ thigh: -60 }, { thigh: -25 }, ['knee', 'knee2'], { at: [60, 56], scene: PAD('M46 62.5H74') + G('M60 65V93') }),
   standing_calf: { anchor: 'toe', at: [64, 90], scene: G('M76 93V14'), props: ['back'], a: { ...STAND, ...BACKBAR, foot: 0 }, b: { foot: -40 } },
   seated_calf: { anchor: 'toe', at: [76, 90], scene: SEAT, props: ['knee'], a: { torso: 92, thigh: 0, shin: -90, foot: 0, uarm: -60, farm: -10 }, b: { foot: -35 } },
   // Abdos
@@ -221,7 +224,7 @@ export const MOVES = {
   leg_raise: { ...lying, a: { torso: 180, thigh: -2, shin: -2, foot: 80, uarm: -2, farm: -2 }, b: { thigh: 80, shin: 80, foot: 170 } },
   cable_crunch: { anchor: 'kn', at: [60, 89], props: [{ cable: [76, 2] }], a: { torso: 85, thigh: -90, shin: 180, foot: 180, uarm: -60, farm: 100 }, b: { torso: 30, uarm: -115, farm: 45 } },
   ab_crunch_machine: seat({ torso: 95, uarm: -60, farm: 100 }, { torso: 50, uarm: -110, farm: 50 }, [{ lever: [36, 18] }]),
-  captain_chair: { anchor: 'el', at: [60, 40], scene: G('M54 44H76M48 14V70M72 44V93M48 70V93'), a: { torso: 90, uarm: -90, farm: 0, thigh: -90, shin: -90 }, b: { thigh: 10, shin: -80 } },
+  captain_chair: { anchor: 'el', at: [60, 40], scene: PAD('M54 44H76M52.4 16V70') + G('M72 46.5V93M52.4 72V93'), a: { torso: 90, uarm: -90, farm: 0, thigh: -90, shin: -90 }, b: { thigh: 10, shin: -80 } },
   ab_wheel: { anchor: 'kn', at: [30, 89], props: ['wheel'], a: { torso: 35, thigh: -80, shin: 180, foot: 180, uarm: -90, farm: -90 }, b: { torso: 8, thigh: -150, uarm: -10, farm: -10 } },
   russian_twist: { anchor: 'hip', at: [56, 84], props: ['kb'], a: { torso: 125, thigh: 35, shin: -25, foot: -10, uarm: -40, farm: 20 }, b: { uarm: -80, farm: -20 } },
   torso_rotation_machine: seatF({ uarm: -45, farm: 150 }, { torso: 80 }, []),
