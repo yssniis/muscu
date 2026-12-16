@@ -1,4 +1,4 @@
-import { num, best, sessionStats, records, lastSets, prefill, summary, muscleScores, level, bmi, weekly, restLeft, thisWeek, nextTemplate, byMuscle } from './logic.js';
+import { num, best, sessionStats, records, lastSets, prefill, summary, muscleScores, level, bmi, weekly, restLeft, thisWeek, nextTemplate, byMuscle, setLine, primarySets } from './logic.js';
 import { MUSCLES, EXERCISES, PROGRAMS } from './data.js';
 import { load, save, validateImport, getEx, uid, goalOf, SESSIONS_FILE, validateSessionsFile, mergeSessions } from './store.js';
 import { bodySVG } from './body.js';
@@ -175,6 +175,21 @@ ${rec.map(r => `<div class="card row"><span class="grow">🏆 ${esc(exName(r.ex)
 <button class="big" data-act="go" data-v="home">OK</button>`;
 };
 
+// Session poster ("fiche"): Historique shows the latest session's, each session's page its own.
+function poster(s, latest) {
+  const st = sessionStats(s), rec = records(s, state.sessions), get = id => getEx(state, id), h = latest ? 'h2' : 'h1';
+  const sc = muscleScores([s], s.end, get), lv = Object.fromEntries(Object.keys(MUSCLES).map(m => [m, level(sc[m] ?? 0)]));
+  const cards = s.exercises.map(e => ({ ex: e.ex, sets: e.sets.filter(x => x.done) })).filter(e => e.sets.length), main = primarySets(s, get);
+  return `<section class="poster"><${h}>${esc(s.name)}</${h}><p class="muted">${latest ? 'Dernière séance · ' : ''}${date(s.start)}</p>
+<div class="stats"><div><b>${st.sets}</b><small>Séries</small></div><div><b>${dur(st.duration)}</b><small>Durée</small></div><div><b>${kg(st.volume)}</b><small>Volume</small></div></div>
+${rec.length ? `<p class="precs">🏆 Records : ${rec.map(r => esc(exName(r.ex))).join(', ')}</p>` : ''}
+<div class="pbody"><div>${bodySVG('front', lv)}<small>Face</small></div><div>${bodySVG('back', lv)}<small>Dos</small></div></div>
+<div class="legend"><span><i class="l1"></i>moins de 4 séries</span><span><i class="l2"></i>4–9</span><span><i class="l3"></i>10–14</span><span><i class="l4"></i>15 et +</span></div>
+<div class="pgrid">${cards.map((e, i) => { const l = setLine(e.sets); return `<article class="pcard"><div class="ph"><span>${i + 1}</span><b>${esc(exName(e.ex))}</b></div>
+${pic(e.ex, 'pdraw', true) || '<div class="pdraw"></div>'}<p class="pset"><span>${esc(l.reps)}</span><span>${esc(l.weight)}</span></p><small>${muscles(get(e.ex)?.primary ?? [])}</small></article>`; }).join('')}</div>
+${main.length ? `<h3>Muscles principaux ciblés</h3><ul class="pmus">${main.map(([m, n]) => `<li><i class="l${lv[m]}"></i><b>${MUSCLES[m]}</b><small>${n} série${n > 1 ? 's' : ''}</small></li>`).join('')}</ul>` : ''}</section>`;
+}
+
 V.history = () => {
   const w = weekly(state.sessions, Date.now());
   const lab = x => new Date(x.start).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
@@ -182,7 +197,7 @@ V.history = () => {
   const ids = [...new Set(state.sessions.flatMap(s => s.exercises.map(e => e.ex)))].sort((a, b) => exName(a).localeCompare(exName(b), 'fr'));
   return `<h1>Historique</h1>
 <h2>Séances par semaine</h2>${barChart(w.map(x => ({ label: lab(x), value: x.sessions })))}
-<h2>Volume par semaine</h2>${barChart(w.map(x => ({ label: lab(x), value: x.volume, text: x.volume >= 1000 ? `${fmt1(x.volume / 1000)} t` : Math.round(x.volume) })))}
+${list.length ? poster(list[0], true) : ''}
 <h2>Séances</h2>
 ${list.map(s => { const st = sessionStats(s); return `<button class="item" data-act="go" data-v="detail" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><small>${date(s.start)} · ${dur(st.duration)} · ${st.sets} série${st.sets > 1 ? 's' : ''} · ${kg(st.volume)}</small></button>`; }).join('')
   || '<p class="muted">Aucune séance pour l\'instant.</p>'}
@@ -192,9 +207,8 @@ ${ids.length ? `<h2>Par exercice</h2>${ids.map(id => `<button class="item" data-
 V.detail = () => {
   const s = state.sessions.find(x => x.id === ui.id);
   if (!s) return V.history();
-  const st = sessionStats(s);
-  return `${back('history', 'Historique')}<h1>${esc(s.name)}</h1>
-<p class="muted">${date(s.start)} · ${dur(st.duration)} · ${st.sets} série${st.sets > 1 ? 's' : ''} · ${kg(st.volume)}</p>
+  return `${back('history', 'Historique')}${poster(s, false)}
+<h2>Détail des séries</h2>
 ${s.exercises.map((e, ei) => `<div class="card"><button class="link left" data-act="exView" data-id="${esc(e.ex)}"><b>${esc(exName(e.ex))}</b></button>
 ${e.sets.map((x, si) => `<div class="set past done"><span class="n">${si + 1}</span>
 <label class="f"><input inputmode="decimal" data-ch="past" data-ei="${ei}" data-si="${si}" data-k="w" value="${esc(inW(x.w))}" aria-label="Poids"><span>kg</span></label>
@@ -496,7 +510,11 @@ function filterPicker() {
 const CH = {
   goal: el => { el.value = state.goal = goalOf({ goal: el.value }); },
   set: el => { const [, ei, si] = rowOf(el); const s = cur().exercises[ei].sets[si]; s[el.dataset.k] = el.dataset.k === 'r' ? Math.round(num(el.value)) : num(el.value); },
-  past: el => { const s = state.sessions.find(x => x.id === ui.id).exercises[+el.dataset.ei].sets[+el.dataset.si]; s[el.dataset.k] = el.dataset.k === 'r' ? Math.round(num(el.value)) : num(el.value); },
+  past: el => {
+    const s = state.sessions.find(x => x.id === ui.id), set = s.exercises[+el.dataset.ei].sets[+el.dataset.si];
+    set[el.dataset.k] = el.dataset.k === 'r' ? Math.round(num(el.value)) : num(el.value);
+    document.querySelector('.poster').outerHTML = poster(s, false); // only the poster: the inputs stay, so the keyboard moves on
+  },
   tplName: el => { state.templates.find(x => x.id === ui.id).name = el.value.trim() || 'Séance'; },
   tplItem: el => { state.templates.find(x => x.id === ui.id).items[+el.dataset.i][el.dataset.k] = Math.max(1, Math.round(num(el.value))); },
   height: el => {
@@ -509,7 +527,7 @@ const CH = {
 
 // ---------- events ----------
 document.addEventListener('click', e => {
-  const m = e.target.closest('[data-m]');
+  const m = ui.view === 'body' && e.target.closest('[data-m]'); // the poster's body map is not tappable
   if (m) {
     const id = m.dataset.m, sc = scores()[id] ?? 0;
     for (const p of document.querySelectorAll('.m')) p.classList.toggle('sel', p.dataset.m === id);

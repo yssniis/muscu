@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { num, e1rm, best, sessionStats, records, lastSets, prefill, summary, muscleScores, level, bmi, weekly, restLeft, thisWeek, nextTemplate, byMuscle } from '../js/logic.js';
+import { num, e1rm, best, sessionStats, records, lastSets, prefill, summary, muscleScores, level, bmi, weekly, restLeft, thisWeek, nextTemplate, byMuscle, setLine, primarySets } from '../js/logic.js';
 
 const DAY = 86400000;
 const now = new Date(2026, 11, 15, 12).getTime();
@@ -140,4 +140,18 @@ test('byMuscle groups by first primary muscle, in muscle order, unknown muscles 
   const list = [{ id: 'a', primary: ['lats'] }, { id: 'b', primary: ['pecs', 'triceps'] }, { id: 'c', primary: ['x'] }, { id: 'd', primary: ['pecs'] }];
   assert.deepEqual(byMuscle(list, ['pecs', 'biceps', 'lats']).map(([g, es]) => [g, es.map(e => e.id)]),
     [['pecs', ['b', 'd']], ['lats', ['a']], ['', ['c']]]);
+});
+
+test('setLine: sets × reps and weight, ranges when they vary, PDC when every weight is 0', () => {
+  assert.deepEqual(setLine([done(62.5, 10), done(62.5, 10)]), { reps: '2 × 10', weight: '62,5 kg' });
+  assert.deepEqual(setLine([done(30, 8), done(30, 8), done(32.5, 6)]), { reps: '3 × 6–8', weight: '30–32,5 kg' });
+  assert.deepEqual(setLine([done(0, 12), done(0, 10)]), { reps: '2 × 10–12', weight: 'PDC' });
+  assert.deepEqual(setLine([done(0, 10), done(10, 8)]), { reps: '2 × 8–10', weight: '0–10 kg' });
+});
+
+test('primarySets: done sets per primary muscle, most first; secondary muscles and unknown exercises left out', () => {
+  const getEx = id => ({ a: { primary: ['triceps'], secondary: ['pecs'] }, b: { primary: ['pecs'], secondary: [] }, c: { primary: ['calves'], secondary: [] } })[id];
+  const s = { exercises: [{ ex: 'a', sets: [done(30, 8), { w: 30, r: 8, done: false }] }, { ex: 'b', sets: [done(0, 12), done(0, 10)] },
+    { ex: 'gone', sets: [done(10, 10)] }, { ex: 'c', sets: [{ w: 20, r: 10, done: false }] }, { ex: 'b', sets: [done(0, 8)] }] };
+  assert.deepEqual(primarySets(s, getEx), [['pecs', 3], ['triceps', 1]]);
 });

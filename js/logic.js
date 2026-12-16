@@ -62,6 +62,23 @@ export function summary(sets) {
     : sets.map(s => `${s.w === 0 ? 'PDC' : fr(s.w)}×${s.r}`).join(', ');
 }
 
+// One card of the session poster: "3 × 6–8" and "30–32,5 kg", or PDC when every set is bodyweight.
+export function setLine(sets) {
+  const span = (lo, hi) => (lo === hi ? fr(lo) : `${fr(lo)}–${fr(hi)}`);
+  const r = sets.map(s => s.r), w = sets.map(s => s.w), top = Math.max(...w);
+  return { reps: `${sets.length} × ${span(Math.min(...r), Math.max(...r))}`, weight: top === 0 ? 'PDC' : `${span(Math.min(...w), top)} kg` };
+}
+
+// Done sets per primary muscle over one session, most first.
+export function primarySets(session, getEx) {
+  const out = {};
+  for (const e of session.exercises) {
+    const n = e.sets.filter(x => x.done).length;
+    if (n) for (const m of getEx(e.ex)?.primary ?? []) out[m] = (out[m] ?? 0) + n;
+  }
+  return Object.entries(out).sort((a, b) => b[1] - a[1]);
+}
+
 export function muscleScores(history, now, getEx) {
   const out = {};
   for (const s of history) {
