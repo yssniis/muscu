@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MOVES, moveSVG, frames } from '../js/moves.js';
+import { frameBox } from '../js/figure.js';
 import { EXERCISES } from '../js/data.js';
 
 test('every built-in exercise has a move', () => {
@@ -37,4 +38,35 @@ test('limbs keep their length while moving', () => {
 
 test('label is escaped into the accessible name', () => {
   assert.match(moveSVG(MOVES.bench, { label: 'A & B' }), /aria-label="A &amp; B"/);
+});
+
+const shapes = svg => [...svg.matchAll(/values="([^"]+)"/g)].map(m => m[1].split(';'));
+const sig = d => `${d.replace(/[^MLQCZ]/g, '')}:${d.match(/-?[\d.]+/g).length}`;
+test('every animated shape keeps the same structure in every frame', () => {
+  for (const [id, m] of Object.entries(MOVES)) for (const vs of shapes(moveSVG(m)))
+    assert.equal(new Set(vs.map(sig)).size, 1, id);
+});
+test('drawings are framed 6:5 around every point they draw', () => {
+  for (const [id, m] of Object.entries(MOVES)) {
+    const svg = moveSVG(m), [x, y, w, h] = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
+    assert.ok(Math.abs(w / h - 1.2) < 0.005, id);
+    for (const d of [...svg.matchAll(/ d="([^"]+)"/g)].map(m => m[1]).concat(shapes(svg).flat())) {
+      if (/[HV]/.test(d)) continue; // static scene strokes may run to the edge
+      const n = d.match(/-?[\d.]+/g).map(Number);
+      for (let i = 0; i < n.length; i += 2) assert.ok(n[i] >= x - 0.5 && n[i] <= x + w + 0.5 && n[i + 1] >= y - 0.5 && n[i + 1] <= y + h + 0.5, `${id} ${n[i]},${n[i + 1]}`);
+    }
+  }
+});
+test('the frame is the drawing padded by 4 and widened to 6:5', () => {
+  assert.deepEqual(frameBox([[10, 20], [50, 40]]), [6, 10, 48, 40]);
+  assert.deepEqual(frameBox([[0, 0], [10, 50]]), [-29.8, -4, 69.6, 58]);
+});
+test('worked muscles are lime, others plain, and names are only lookup keys', () => {
+  const svg = moveSVG(MOVES.bench, { muscles: { primary: ['pecs'], secondary: ['triceps'] } });
+  assert.match(svg, /fg-hi1/); assert.match(svg, /fg-hi2/);
+  assert.doesNotMatch(moveSVG(MOVES.bench), /fg-hi/);
+  assert.doesNotMatch(moveSVG(MOVES.bench, { muscles: { primary: ['<img src=x>'], secondary: [] } }), /<img|fg-hi/);
+});
+test('a still drawing stays light enough for a list of 117', () => {
+  for (const [id, m] of Object.entries(MOVES)) assert.ok(moveSVG(m, { animate: false }).length < 12000, id);
 });

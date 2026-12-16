@@ -1,7 +1,7 @@
 // Animated exercise pictograms. A pose is segment angles in degrees (0 = right, 90 = up)
 // plus an anchor joint held at a point. Angles are interpolated, then positions recomputed,
 // so limbs keep their length. Optional IK pins the hands (hx, hy) or the far foot (fx, fy).
-import { esc } from './charts.js';
+import { drawFigure } from './figure.js';
 
 const LEN = { torso: 28, neck: 9, uarm: 15, farm: 14, thigh: 18, shin: 18, foot: 6 };
 const RAD = Math.PI / 180;
@@ -55,41 +55,9 @@ const EASE = [...Array(N + 1).keys()].map(i => 0.5 - 0.5 * Math.cos((Math.PI * i
 // One full cycle: A → B → back to A.
 export const frames = m => [...EASE, ...EASE.slice(0, -1).reverse()].map(t => at(m, t));
 
-const r = n => Math.round(n * 10) / 10;
-const P = q => `${r(q[0])} ${r(q[1])}`;
-const backOf = (j, d) => { const vx = j.sh[0] - j.hip[0], vy = j.sh[1] - j.hip[1], l = Math.hypot(vx, vy); return [j.sh[0] + d * vy / l, j.sh[1] - d * vx / l]; };
-const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-// Load shown at a point: [point(j), radius]
-const LOADS = {
-  bar: [j => j.ha, 7.5], db: [j => j.ha, 3.5], db2: [j => j.ha2, 3.5], kb: [j => j.ha, 4.5], wheel: [j => j.ha, 4.5],
-  grip: [j => j.ha, 2.5], grip2: [j => j.ha2, 2.5], back: [j => backOf(j, 5), 7.5], front: [j => backOf(j, -5), 6.5],
-  hipbar: [j => [j.hip[0], j.hip[1] - 7], 7], ankle: [j => j.an, 3.5], knee: [j => j.kn, 4], knee2: [j => j.kn2, 4],
-  elbow: [j => j.el, 3.5], elbow2: [j => j.el2, 3.5], sled: [j => mid(j.an, j.toe), 6.5],
-};
-
-export function moveSVG(m, { animate = true, label = '' } = {}) {
-  const fs = animate ? frames(m) : [at(m, m.still ?? 1)];
-  const k = m.size ?? 1;
-  const anim = (attr, f) => (animate ? `<animate attributeName="${attr}" dur="2.6s" repeatCount="indefinite" values="${fs.map(f).join(';')}"/>` : '');
-  const path = (f, cls) => `<path class="${cls}" d="${f(fs[0])}">${anim('d', f)}</path>`;
-  const circ = (f, rad, cls) => `<circle class="${cls}" r="${r(rad)}" cx="${r(f(fs[0])[0])}" cy="${r(f(fs[0])[1])}">${anim('cx', j => r(f(j)[0]))}${anim('cy', j => r(f(j)[1]))}</circle>`;
-  const line = (from, to, cls) => `<line class="${cls}" x1="${r(from(fs[0])[0])}" y1="${r(from(fs[0])[1])}" x2="${r(to(fs[0])[0])}" y2="${r(to(fs[0])[1])}">${anim('x1', j => r(from(j)[0]))}${anim('y1', j => r(from(j)[1]))}${anim('x2', j => r(to(j)[0]))}${anim('y2', j => r(to(j)[1]))}</line>`;
-  const props = (m.props ?? []).map(pr => {
-    if (typeof pr === 'string') return circ(LOADS[pr][0], LOADS[pr][1] * (pr === 'grip' || pr === 'grip2' ? 1 : k), 'mv-load');
-    const end = j => j[pr.to ?? 'ha'];
-    if (pr.cable) return `<circle class="mv-pulley" r="2.5" cx="${pr.cable[0]}" cy="${pr.cable[1]}"/>` + line(() => pr.cable, end, 'mv-cable') + circ(end, 2.5, 'mv-load');
-    const pivot = typeof pr.lever === 'string' ? j => j[pr.lever] : () => pr.lever;
-    return line(pivot, end, 'mv-lever') + circ(end, 3, 'mv-load');
-  }).join('');
-  return `<svg viewBox="0 0 120 100" class="move" role="img" aria-label="${esc(label)}"><line class="mv-floor" x1="2" x2="118" y1="94" y2="94"/>${m.scene ?? ''}`
-    + path(j => `M${P(j.hip)}L${P(j.kn2)}L${P(j.an2)}L${P(j.toe2)}`, 'mv-far')
-    + path(j => `M${P(j.sh)}L${P(j.el2)}L${P(j.ha2)}`, 'mv-far')
-    + path(j => `M${P(j.hip)}L${P(j.sh)}`, 'mv-limb mv-torso')
-    + path(j => `M${P(j.hip)}L${P(j.kn)}L${P(j.an)}L${P(j.toe)}`, 'mv-limb')
-    + circ(j => j.head, 6 * k, 'mv-head')
-    + path(j => `M${P(j.sh)}L${P(j.el)}L${P(j.ha)}`, 'mv-limb')
-    + props + '</svg>';
-}
+// The drawing itself lives in figure.js; muscles = { primary, secondary } lights them up.
+export const moveSVG = (m, { animate = true, label = '', muscles = null } = {}) =>
+  drawFigure(m, animate ? frames(m) : [at(m, m.still ?? 1)], { animate, label, muscles });
 
 // ---------- poses ----------
 const G = d => `<path class="mv-gear" d="${d}"/>`;
@@ -163,8 +131,8 @@ export const MOVES = {
   cable_rear_delt: front({ uarm: -45, farm: 150 }, { uarm: 5, farm: 5 }, [{ cable: [104, 30] }]),
   face_pull: stand({ torso: 95, uarm: 5, farm: 5 }, { uarm: 165, farm: 20 }, [{ cable: [110, 22] }]),
   upright_row: stand({}, { uarm: 20, farm: 195 }, ['bar']),
-  shrug: stand({}, { lift: 5 }, ['bar']),
-  db_shrug: stand({}, { lift: 5 }, ['db']),
+  shrug: stand({ lift: 0 }, { lift: 5 }, ['bar']),
+  db_shrug: stand({ lift: 0 }, { lift: 5 }, ['db']),
   // Dos
   pullup: hang({}, { torso: 82, uarm: -60, farm: 100, thigh: -85, shin: -150 }),
   chinup: hang({}, { torso: 82, uarm: -60, farm: 100, thigh: -85, shin: -150 }),

@@ -1,0 +1,186 @@
+// Exercise silhouettes, drawn from the per-frame joints of js/moves.js.
+// Every shape is an absolute M/L/Q/C path recomputed for each frame, so SMIL can morph it
+// (Safari only animates `d` between paths of identical structure).
+import { esc } from './charts.js';
+
+const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+const mul = (a, s) => [a[0] * s, a[1] * s];
+const len = a => Math.hypot(a[0], a[1]);
+const nrm = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l]; };
+const perp = d => [-d[1], d[0]]; // limb pointing down → points back; torso pointing up → points to the chest
+const lerp = (a, b, t) => a + (b - a) * t;
+const mid = (a, b) => mul(add(a, b), 0.5);
+const r1 = n => Math.round(n * 10) / 10;
+const P = p => `${r1(p[0])} ${r1(p[1])}`;
+const K = 0.5523; // cubic handle for a quarter circle
+
+// Tapered capsule A→B; bulgeL swells the +perp side, bulgeR the −perp side, at fraction `at`.
+function capsule(A, B, rA, rB, bulgeL = 0, bulgeR = 0, at = 0.45) {
+  const d = nrm(sub(B, A)), n = perp(d), L = len(sub(B, A));
+  const m = add(A, mul(d, L * at)), rm = lerp(rA, rB, at);
+  const cL = add(m, mul(n, rm + 2 * bulgeL)), cR = add(m, mul(n, -(rm + 2 * bulgeR)));
+  const aL = add(A, mul(n, rA)), aR = add(A, mul(n, -rA)), bL = add(B, mul(n, rB)), bR = add(B, mul(n, -rB));
+  const bT = add(B, mul(d, rB)), aT = add(A, mul(d, -rA));
+  return `M${P(aL)}Q${P(cL)} ${P(bL)}`
+    + `C${P(add(bL, mul(d, rB * K)))} ${P(add(bT, mul(n, rB * K)))} ${P(bT)}`
+    + `C${P(add(bT, mul(n, -rB * K)))} ${P(add(bR, mul(d, rB * K)))} ${P(bR)}`
+    + `Q${P(cR)} ${P(aR)}`
+    + `C${P(add(aR, mul(d, -rA * K)))} ${P(add(aT, mul(n, -rA * K)))} ${P(aT)}`
+    + `C${P(add(aT, mul(n, rA * K)))} ${P(add(aL, mul(d, -rA * K)))} ${P(aL)}Z`;
+}
+// One side of a capsule (side +1 = +perp, −1 = −perp), for a muscle on that side of a limb.
+function half(A, B, rA, rB, side, bulge = 0, at = 0.45) {
+  const d = nrm(sub(B, A)), n = mul(perp(d), side), L = len(sub(B, A));
+  const c = add(add(A, mul(d, L * at)), mul(n, lerp(rA, rB, at) + 2 * bulge));
+  return `M${P(A)}L${P(B)}L${P(add(B, mul(n, rB)))}Q${P(c)} ${P(add(A, mul(n, rA)))}Z`;
+}
+// Smooth closed outline through the midpoints of a polygon.
+function blob(pts) {
+  let d = `M${P(mid(pts.at(-1), pts[0]))}`;
+  pts.forEach((p, i) => { d += `Q${P(p)} ${P(mid(p, pts[(i + 1) % pts.length]))}`; });
+  return `${d}Z`;
+}
+function disc([x, y], r) {
+  const c = r * K;
+  return `M${P([x + r, y])}C${P([x + r, y + c])} ${P([x + c, y + r])} ${P([x, y + r])}C${P([x - c, y + r])} ${P([x - r, y + c])} ${P([x - r, y])}`
+    + `C${P([x - r, y - c])} ${P([x - c, y - r])} ${P([x, y - r])}C${P([x + c, y - r])} ${P([x + r, y - c])} ${P([x + r, y])}Z`;
+}
+const segment = (a, b) => `M${P(a)}L${P(b)}`;
+
+// The drawing's bounding box padded by 4, widened to the 6:5 frame of every picture slot.
+export function frameBox(points) {
+  const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
+  const x1 = Math.min(...xs) - 4, x2 = Math.max(...xs) + 4, y1 = Math.min(...ys) - 4, y2 = Math.max(...ys) + 4;
+  let w = x2 - x1, h = y2 - y1;
+  if (w / h > 1.2) h = w / 1.2; else w = h * 1.2;
+  return [r1((x1 + x2 - w) / 2), r1((y1 + y2 - h) / 2), r1(w), r1(h)];
+}
+const pointsOf = d => { // absolute M/L/H/V/Q/C only, as every path here and in the scenes is
+  const out = []; let x = 0, y = 0;
+  for (const [, c, args] of d.matchAll(/([MLHVQCZ])([^MLHVQCZ]*)/g)) {
+    const n = (args.match(/-?[\d.]+/g) ?? []).map(Number);
+    if (c === 'H') n.forEach(v => out.push([x = v, y]));
+    else if (c === 'V') n.forEach(v => out.push([x, y = v]));
+    else for (let i = 0; i + 1 < n.length; i += 2) out.push([x = n[i], y = n[i + 1]]);
+  }
+  return out;
+};
+
+// Side-view torso: [fraction hip→shoulder, offset] (offset > 0 = chest side).
+const TORSO = [[-0.13, 3.2], [-0.02, 4.6], [0.25, 4.0], [0.5, 4.7], [0.72, 6.6], [0.9, 5.6], [1.03, 3.6],
+  [1.06, -3.0], [0.92, -5.8], [0.65, -5.7], [0.4, -4.1], [0.18, -4.6], [0.02, -5.7], [-0.13, -3.4]];
+const REGIONS = {
+  chest: [[0.5, 4.3], [0.62, 5.9], [0.75, 6.5], [0.88, 5.8], [0.99, 4.2], [0.97, 0.8], [0.5, 1.2]],
+  abs: [[0.06, 4.4], [0.28, 3.9], [0.48, 4.5], [0.48, 1.4], [0.06, 1.4]],
+  lats: [[0.42, -4.3], [0.62, -5.6], [0.82, -5.9], [0.9, -5.5], [0.86, -1.4], [0.42, -1.4]],
+  traps: [[0.86, -5.4], [1.02, -3.6], [1.08, -2.0], [0.98, -1.0], [0.86, -1.8]],
+  lowback: [[0.14, -4.5], [0.36, -4.1], [0.46, -4.4], [0.46, -1.4], [0.14, -1.4]],
+  glutes: [[-0.13, -3.4], [-0.02, -5.8], [0.12, -5.6], [0.22, -4.3], [0.2, -1.2], [-0.08, -0.6]],
+};
+// Head in [toward the chest, toward the crown] units around the head joint.
+const HEAD = [[0.4, 6.3], [4.3, 4.6], [5.2, 1.6], [6.5, -0.4], [5.3, -1.6], [5.0, -4.2], [2.0, -5.8], [-2.4, -4.6], [-5.2, -0.9], [-4.7, 3.3], [-2.3, 5.8]];
+const HAIR = [[-2.3, 5.9], [0.4, 6.5], [3.4, 5.4], [2.4, 4.0], [-1.0, 3.6], [-3.6, 1.6], [-5.3, 0.4], [-5.0, 3.2]];
+// Muscle id → drawn part (side view). Adductors sit on the inner thigh: hidden from the side.
+const PART = { pecs: 'chest', abs: 'abs', obliques: 'abs', lats: 'lats', traps: 'traps', lower_back: 'lowback',
+  glutes: 'glutes', delts_front: 'deltF', delts_rear: 'deltB', biceps: 'bic', triceps: 'tri', forearms: 'fore',
+  quads: 'quad', hamstrings: 'ham', calves: 'calf' };
+
+const backOf = (j, d) => { const v = nrm(sub(j.sh, j.hip)); return [j.sh[0] + d * v[1], j.sh[1] - d * v[0]]; };
+// Load shown at a point: [point(j), radius, layer]; 'mid' sits behind the near arm, 'front' over everything.
+const LOADS = {
+  bar: [j => j.ha, 7.5, 'mid'], db: [j => j.ha, 3.5, 'mid'], db2: [j => j.ha2, 3.5, 'mid'], kb: [j => j.ha, 4.5, 'mid'],
+  wheel: [j => j.ha, 4.5, 'mid'], grip: [j => j.ha, 2.5, 'front'], grip2: [j => j.ha2, 2.5, 'front'],
+  back: [j => backOf(j, 5), 7.5, 'mid'], front: [j => backOf(j, -5), 6.5, 'mid'], hipbar: [j => [j.hip[0], j.hip[1] - 7], 7, 'mid'],
+  ankle: [j => j.an, 3.5, 'front'], knee: [j => j.kn, 4, 'front'], knee2: [j => j.kn2, 4, 'front'],
+  elbow: [j => j.el, 3.5, 'front'], elbow2: [j => j.el2, 3.5, 'front'], sled: [j => mid(j.an, j.toe), 6.5, 'front'],
+};
+
+export function drawFigure(m, fs, { animate = true, label = '', muscles = null } = {}) {
+  const k = m.size ?? 1;
+  const hi = {};
+  for (const mu of muscles?.secondary ?? []) if (Object.hasOwn(PART, mu)) hi[PART[mu]] = 'fg-hi2';
+  for (const mu of muscles?.primary ?? []) if (Object.hasOwn(PART, mu)) hi[PART[mu]] = 'fg-hi1';
+
+  const pts = [], layers = { back: [], body: [], mid: [], front: [] };
+  let layer = 'body';
+  const el = (cls, fn) => {
+    const ds = fs.map(fn);
+    ds.forEach(d => pts.push(...pointsOf(d)));
+    const a = animate && ds.some(d => d !== ds[0]) ? `<animate attributeName="d" dur="2.6s" repeatCount="indefinite" values="${ds.join(';')}"/>` : '';
+    layers[layer].push(`<path class="${cls}" d="${ds[0]}">${a}</path>`);
+  };
+  // A part: one filled, outlined path; with a worked muscle, fill + muscle + outline on top.
+  const part = (shape, muscleShapes = [], far = false) => {
+    const on = far ? [] : muscleShapes.filter(([key]) => hi[key]);
+    if (!on.length) return el(far ? 'fg-far' : 'fg-body', shape);
+    el('fg-body', shape);
+    for (const [key, fn] of on) el(hi[key], fn);
+    el('fg-line', shape);
+  };
+
+  const torsoAt = (j, [s, o]) => {
+    const t = nrm(sub(j.sh, j.hip));
+    return add(add(j.hip, mul(t, s * len(sub(j.sh, j.hip)))), mul(perp(t), o * k));
+  };
+  const headAt = (j, [f, u]) => { const t = nrm(sub(j.sh, j.hip)); return add(add(j.head, mul(t, u * k)), mul(perp(t), f * k)); };
+  const heel = (an, toe) => add(an, mul(sub(an, toe), 0.25));
+  const handEnd = (el2, ha) => add(ha, mul(nrm(sub(ha, el2)), 2.4 * k));
+  const R = { ua: [3.2, 2.3], fa: [2.2, 1.6], th: [4.4, 2.8], sh: [2.7, 1.7] };
+  const leg = (hip, kn, an, toe, far) => {
+    part(j => capsule(j[hip], j[kn], R.th[0] * k, R.th[1] * k, 0.5 * k, 0.9 * k),
+      [['quad', j => half(j[hip], j[kn], R.th[0] * k, R.th[1] * k, -1, 0.9 * k)], ['ham', j => half(j[hip], j[kn], R.th[0] * k, R.th[1] * k, 1, 0.5 * k)]], far);
+    part(j => capsule(j[kn], j[an], R.sh[0] * k, R.sh[1] * k, 1.0 * k, 0.1 * k, 0.3),
+      [['calf', j => half(j[kn], j[an], R.sh[0] * k, R.sh[1] * k, 1, 1.0 * k, 0.3)]], far);
+    part(j => capsule(heel(j[an], j[toe]), j[toe], 2.0 * k, 1.4 * k), [], far);
+  };
+  const arm = (el2, ha, far) => {
+    if (!far) {
+      const cap = j => [j.sh, add(j.sh, mul(nrm(sub(j[el2], j.sh)), 6 * k))];
+      part(j => capsule(...cap(j), 3.9 * k, 3.0 * k),
+        [['deltF', j => half(...cap(j), 3.9 * k, 3.0 * k, -1)], ['deltB', j => half(...cap(j), 3.9 * k, 3.0 * k, 1)]]);
+    }
+    part(j => capsule(j.sh, j[el2], R.ua[0] * k, R.ua[1] * k, 0.6 * k, 0.6 * k),
+      [['bic', j => half(j.sh, j[el2], R.ua[0] * k, R.ua[1] * k, -1, 0.6 * k)], ['tri', j => half(j.sh, j[el2], R.ua[0] * k, R.ua[1] * k, 1, 0.6 * k)]], far);
+    part(j => capsule(j[el2], j[ha], R.fa[0] * k, R.fa[1] * k, 0.5 * k, 0.5 * k, 0.3),
+      [['fore', j => capsule(j[el2], j[ha], R.fa[0] * k, R.fa[1] * k, 0.5 * k, 0.5 * k, 0.3)]], far);
+    part(j => capsule(j[ha], handEnd(j[el2], j[ha]), 1.9 * k, 1.6 * k), [], far);
+  };
+
+  // Props at today's anchors (Task 3 of the plan draws them in detail).
+  for (const pr of m.props ?? []) {
+    if (typeof pr === 'string') {
+      const [at, rad, where] = LOADS[pr];
+      layer = where; el('fg-metal', j => disc(at(j), rad * (pr.startsWith('grip') ? 1 : k)));
+      continue;
+    }
+    const end = j => j[pr.to ?? 'ha'];
+    if (pr.cable) {
+      layer = 'back'; el('fg-metal', () => disc(pr.cable, 2.5));
+      layer = 'mid'; el('fg-cable', j => segment(pr.cable, end(j)));
+      layer = 'front'; el('fg-metal', j => disc(end(j), 2.5));
+    } else {
+      const pivot = typeof pr.lever === 'string' ? j => j[pr.lever] : () => pr.lever;
+      layer = 'mid'; el('fg-gear', j => capsule(pivot(j), end(j), 1.3, 1.3));
+      layer = 'front'; el('fg-metal', j => disc(end(j), 3));
+    }
+  }
+  layer = 'body';
+  leg('hip', 'kn2', 'an2', 'toe2', true);
+  arm('el2', 'ha2', true);
+  part(j => blob(TORSO.map(p => torsoAt(j, p))), Object.entries(REGIONS).map(([key, poly]) => [key, j => blob(poly.map(p => torsoAt(j, p)))]));
+  part(j => capsule(torsoAt(j, [0.96, 0]), j.head, 2.4 * k, 2.4 * k));
+  part(j => blob(HEAD.map(p => headAt(j, p))));
+  el('fg-hair', j => blob(HAIR.map(p => headAt(j, p))));
+  const body = layers.body; layers.body = [];
+  leg('hip', 'kn', 'an', 'toe', false);
+  const nearLeg = layers.body; layers.body = [];
+  arm('el', 'ha', false);
+
+  const scene = m.scene ?? '';
+  for (const [, cls, d] of scene.matchAll(/class="([^"]*)" d="([^"]+)"/g)) if (!cls.includes('cable')) pts.push(...pointsOf(d));
+  const [x, y, w, h] = frameBox(pts.concat([[pts[0][0], 95]]));
+  return `<svg viewBox="${x} ${y} ${w} ${h}" class="move" role="img" aria-label="${esc(label)}">`
+    + `<line class="fg-floor" x1="${x}" x2="${r1(x + w)}" y1="94" y2="94"/>${scene}`
+    + layers.back.join('') + body.join('') + layers.mid.join('') + nearLeg.join('') + layers.body.join('') + layers.front.join('') + '</svg>';
+}
