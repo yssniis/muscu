@@ -77,6 +77,8 @@ test('face-down exercises draw the chest toward the floor', () => {
 });
 test('every built-in exercise shows its primary muscle in lime', () => {
   for (const e of EXERCISES) assert.match(moveSVG(MOVES[e.id], { muscles: e }), /fg-hi1/, e.id);
+  // the side of the shoulder is the whole cap seen from the side: front and back halves both lime
+  assert.equal(moveSVG(MOVES.lateral_raise, { animate: false, muscles: { primary: ['delts_side'], secondary: [] } }).match(/fg-hi1/g)?.length, 2);
 });
 test('front-view limbs hang from two shoulders and two hips, side view from one', () => {
   const r = limbRoots(MOVES.lateral_raise, frames(MOVES.lateral_raise)[0]);

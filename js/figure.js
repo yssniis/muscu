@@ -83,9 +83,9 @@ const REGIONS = {
 // Head in [toward the chest, toward the crown] units around the head joint.
 const HEAD = [[0.4, 6.3], [4.3, 4.6], [5.2, 1.6], [6.5, -0.4], [5.3, -1.6], [5.0, -4.2], [2.0, -5.8], [-2.4, -4.6], [-5.2, -0.9], [-4.7, 3.3], [-2.3, 5.8]];
 const HAIR = [[-2.3, 5.9], [0.4, 6.5], [3.4, 5.4], [2.4, 4.0], [-1.0, 3.6], [-3.6, 1.6], [-5.3, 0.4], [-5.0, 3.2]];
-// Muscle id → drawn part (side view). Adductors sit on the inner thigh: hidden from the side.
+// Muscle id → drawn part(s) (side view): the side of the shoulder is the whole cap. Adductors sit on the inner thigh: hidden from the side.
 const PART = { pecs: 'chest', abs: 'abs', obliques: 'abs', lats: 'lats', traps: 'traps', lower_back: 'lowback',
-  glutes: 'glutes', delts_front: 'deltF', delts_rear: 'deltB', biceps: 'bic', triceps: 'tri', forearms: 'fore',
+  glutes: 'glutes', delts_front: 'deltF', delts_side: ['deltF', 'deltB'], delts_rear: 'deltB', biceps: 'bic', triceps: 'tri', forearms: 'fore',
   quads: 'quad', hamstrings: 'ham', calves: 'calf' };
 
 // Front view (m.a.sym): a symmetric body. Torso halves are [fraction hip→shoulder, offset toward the
@@ -101,10 +101,10 @@ const REGIONS_F = {
 const ABS_F = [[0.62, -2.6], [0.62, 2.6], [0.36, 2.8], [0.08, 2.3], [0.02, 0], [0.08, -2.3], [0.36, -2.8]];
 const HEAD_F = [[0, 6.4], [3.4, 5.6], [4.6, 2.4], [4.5, -1.2], [3.6, -4.2], [1.6, -6.0], [-1.6, -6.0], [-3.6, -4.2], [-4.5, -1.2], [-4.6, 2.4], [-3.4, 5.6]];
 const HAIR_F = [[-4.6, 2.2], [-4.4, 4.6], [-2.4, 6.6], [0, 7.0], [2.4, 6.6], [4.4, 4.6], [4.6, 2.2], [3.6, 3.6], [1.4, 4.2], [-1.4, 4.2], [-3.6, 3.6]];
-// Seen from the front, the rear delt is the same shoulder cap and the glutes' visible part is the outer hip
+// Seen from the front, the side and rear delts are the same shoulder cap and the glutes' visible part is the outer hip
 // (torso side and top of the outer thigh).
 const PART_F = { pecs: 'chest', abs: 'abs', obliques: 'obl', lats: 'lats', traps: 'traps', glutes: 'hipside',
-  delts_front: 'delt', delts_rear: 'delt', biceps: 'bic', forearms: 'fore', quads: 'quad', adductors: 'add', calves: 'calf' };
+  delts_front: 'delt', delts_side: 'delt', delts_rear: 'delt', biceps: 'bic', forearms: 'fore', quads: 'quad', adductors: 'add', calves: 'calf' };
 const mirror = poly => poly.map(([s, o]) => [s, -o]);
 
 // Where the limb chains hang: from the front, two shoulders across the spine and two level hips.
@@ -133,8 +133,8 @@ const SCENE_ORDER = { 'fg-edge': 0, 'fg-rod': 1, 'fg-pad': 2 }; // every outline
 export function drawFigure(m, fs, { animate = true, label = '', muscles = null } = {}) {
   const k = m.size ?? 1, F = m.flip ? -1 : 1, front = !!m.a.sym, parts = front ? PART_F : PART;
   const hi = {};
-  for (const mu of muscles?.secondary ?? []) if (Object.hasOwn(parts, mu)) hi[parts[mu]] = 'fg-hi2';
-  for (const mu of muscles?.primary ?? []) if (Object.hasOwn(parts, mu)) hi[parts[mu]] = 'fg-hi1';
+  for (const [list, cls] of [[muscles?.secondary, 'fg-hi2'], [muscles?.primary, 'fg-hi1']]) // a muscle may cover several drawn parts
+    for (const mu of list ?? []) if (Object.hasOwn(parts, mu)) for (const p of [parts[mu]].flat()) hi[p] = cls;
   const uniq = [...new Set(fs)], order = fs.map(j => uniq.indexOf(j)); // a back-and-forth move repeats its frames: draw each once
   // Each limb chain moves with its root (no move from the side).
   fs = uniq.map(j => {

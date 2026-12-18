@@ -5,8 +5,8 @@ import { defaultState, validateImport, load, save, getEx, uid, goalOf, SESSIONS_
 
 const memory = () => { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } }; };
 
-test('data: 16 muscles, exercises reference known muscles, ids unique', () => {
-  assert.equal(Object.keys(MUSCLES).length, 16);
+test('data: 17 muscles, exercises reference known muscles, ids unique', () => {
+  assert.equal(Object.keys(MUSCLES).length, 17);
   assert.ok(EXERCISES.length >= 40);
   assert.equal(new Set(EXERCISES.map(e => e.id)).size, EXERCISES.length);
   for (const e of EXERCISES) {
@@ -107,4 +107,46 @@ test('mergeSessions adds new sessions and replaces the ones with the same id', (
   const m = mergeSessions([sess('a'), sess('b', { name: 'old' })], [sess('b', { name: 'new' }), sess('c')]);
   assert.deepEqual(m.map(s => s.id).sort(), ['a', 'b', 'c']);
   assert.equal(m.find(s => s.id === 'b').name, 'new');
+});
+
+test('lateral raises work the side of the shoulder first (Épaules (côté))', () => {
+  assert.equal(MUSCLES.delts_side, 'Épaules (côté)');
+  for (const id of ['lateral_raise', 'lateral_raise_machine', 'cable_lateral_raise'])
+    assert.equal(EXERCISES.find(e => e.id === id).primary[0], 'delts_side', id);
+});
+
+test('muscles corrected from the sources (docs/exercices-sources.md)', () => {
+  const P = ['delts_front', 'delts_side'], LR = [['delts_side'], ['delts_front', 'delts_rear', 'traps']];
+  const REAR = [['delts_rear'], ['traps', 'delts_side']], ROW = [['lats', 'traps'], ['delts_rear', 'biceps']];
+  const FIXED = {
+    ohp: [P, ['triceps', 'traps']], db_shoulder_press: [P, ['triceps']], shoulder_press_machine: [P, ['triceps']],
+    smith_ohp: [P, ['triceps']], arnold_press: [P, ['triceps']],
+    lateral_raise: LR, lateral_raise_machine: LR, cable_lateral_raise: LR, front_raise: [['delts_front'], ['pecs']],
+    rear_delt_fly: REAR, reverse_pec_deck: REAR, cable_rear_delt: REAR,
+    upright_row: [['delts_side', 'traps'], ['delts_front', 'delts_rear', 'biceps']], pec_deck: [['pecs'], ['delts_front']],
+    pullup: [['lats'], ['biceps', 'delts_rear', 'traps']], assisted_pullup: [['lats'], ['biceps', 'delts_rear', 'traps']],
+    chinup: [['lats', 'biceps'], ['pecs']],
+    barbell_row: [['lats', 'traps'], ['delts_rear', 'biceps', 'lower_back']], tbar_row: [['lats', 'traps'], ['biceps', 'delts_rear', 'lower_back']],
+    db_row: ROW, seated_row: ROW, row_machine: ROW, chest_supported_row: ROW, inverted_row: [['lats', 'traps'], ['biceps', 'delts_rear']],
+    pullover: [['lats', 'pecs'], ['triceps']],
+    deadlift: [['lower_back', 'glutes', 'hamstrings', 'quads'], ['traps', 'forearms', 'lats']],
+    sumo_deadlift: [['glutes', 'quads', 'lower_back'], ['hamstrings', 'adductors', 'traps']],
+    leg_press_horizontal: [['quads', 'glutes'], ['adductors', 'hamstrings']],
+    farmer_walk: [['forearms', 'traps'], ['abs', 'obliques', 'lower_back']],
+    side_plank: [['obliques'], ['abs', 'glutes']], side_bend: [['obliques'], ['lower_back']],
+  };
+  for (const [id, want] of Object.entries(FIXED)) {
+    const e = EXERCISES.find(x => x.id === id);
+    assert.deepEqual([e.primary, e.secondary], want, id);
+  }
+});
+
+test('data saved before Épaules (côté) existed still loads: a custom exercise keeps Épaules (avant)', () => {
+  const old = defaultState();
+  old.custom.push({ id: 'c1', name: 'Élévations maison', primary: ['delts_front'], secondary: ['delts_rear'] });
+  old.sessions.push({ id: 's1', name: 'Push', start: 1, end: 2, exercises: [{ ex: 'lateral_raise', sets: [{ w: 8, r: 12, done: true }] }, { ex: 'c1', sets: [] }] });
+  const st = memory(); st.setItem('muscu', JSON.stringify(old));
+  const s = load(st);
+  assert.deepEqual(getEx(s, 'c1').primary, ['delts_front']);
+  assert.equal(getEx(s, s.sessions[0].exercises[0].ex).primary[0], 'delts_side');
 });

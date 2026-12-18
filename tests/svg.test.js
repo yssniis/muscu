@@ -4,7 +4,7 @@ import { bodySVG, FRONT, BACK } from '../js/body.js';
 import { lineChart, barChart, ring } from '../js/charts.js';
 import { MUSCLES } from '../js/data.js';
 
-test('front and back together show all 16 muscles', () => {
+test('front and back together show all 17 muscles', () => {
   assert.deepEqual(new Set([...FRONT, ...BACK]), new Set(Object.keys(MUSCLES)));
 });
 
@@ -62,4 +62,10 @@ test('ring draws the fraction, clamps it and escapes the label', () => {
 test('an empty ring draws no round cap (no stray dot at 0)', () => {
   assert.ok(!ring(0, '0/3').includes('round'));
   assert.ok(ring(0.3, '1/3').includes('stroke-linecap="round"'));
+});
+
+test('the side of the shoulder shows on both views, as two shapes (left and right)', () => {
+  assert.ok(FRONT.includes('delts_side') && BACK.includes('delts_side'));
+  for (const side of ['front', 'back'])
+    assert.equal(bodySVG(side, { delts_side: 3 }).match(/data-m="delts_side" class="m l3"/g)?.length, 2, side);
 });
