@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { num, e1rm, best, sessionStats, records, lastSets, prefill, summary, muscleScores, level, bmi, weekly, restLeft, thisWeek, nextTemplate, byMuscle, setLine, primarySets } from '../js/logic.js';
+import { num, e1rm, best, sessionStats, records, lastSets, prefill, summary, muscleScores, level, bmi, weekly, restLeft, thisWeek, nextTemplate, byMuscle, setLine, primarySets, progress, goesUp, stepFor } from '../js/logic.js';
 
 const DAY = 86400000;
 const now = new Date(2026, 11, 15, 12).getTime();
@@ -60,6 +60,54 @@ test('prefill: same index, extra index takes last set, no history uses template 
   assert.deepEqual(prefill('bench', 5, [past60], null), { w: 60, r: 10 });
   assert.deepEqual(prefill('squat', 0, [], { repsMin: 8 }), { w: '', r: 8 });
   assert.deepEqual(prefill('squat', 0, [], null), { w: '', r: 10 });
+});
+
+test('prefill: once the objective is reached, each set goes one step up and back to the bottom of the range', () => {
+  const t = { sets: 2, repsMin: 8, repsMax: 12 }, h = [sess('bench', [done(60, 12), done(57.5, 13)], now - DAY)];
+  assert.deepEqual(prefill('bench', 0, h, t, 2.5), { w: 62.5, r: 8 });
+  assert.deepEqual(prefill('bench', 1, h, t, 2.5), { w: 60, r: 8 });
+  assert.deepEqual(prefill('bench', 0, [past60], t, 2.5), { w: 60, r: 10 });
+  assert.deepEqual(prefill('dips', 0, [sess('dips', [done(0, 15), done(0, 15)], now - DAY)], t, 2.5), { w: 0, r: 15 });
+  assert.deepEqual(prefill('bench', 0, h, t), { w: 60, r: 12 });
+});
+
+const sets = (...xs) => xs.map(([w, r]) => ({ w, r }));
+
+test('progress: top weight first, then the best reps at that weight, against the last time', () => {
+  assert.deepEqual(progress(sets([32.5, 8], [30, 10]), sets([30, 10], [30, 10])), { text: '+2,5 kg', up: true });
+  assert.deepEqual(progress(sets([27.5, 8]), sets([30, 8])), { text: '−2,5 kg', up: false });
+  assert.deepEqual(progress(sets([30, 9], [30, 8]), sets([30, 8], [30, 8])), { text: '+1 rep', up: true });
+  assert.deepEqual(progress(sets([30, 10], [25, 12]), sets([30, 8], [25, 15])), { text: '+2 reps', up: true });
+  assert.deepEqual(progress(sets([30, 7]), sets([30, 8])), { text: '−1 rep', up: false });
+  assert.deepEqual(progress(sets([30, 8]), sets([30, 8], [30, 6])), { text: 'Pareil', up: false });
+  assert.deepEqual(progress(sets([0, 12]), sets([0, 10])), { text: '+2 reps', up: true });
+  assert.deepEqual(progress(sets([0, 70]), sets([0, 60]), true), { text: '+10 s', up: true });
+  assert.deepEqual(progress(sets([12.3, 8]), sets([10.1, 8])), { text: '+2,2 kg', up: true });
+  assert.deepEqual(progress(sets([30, 8]), []), { text: 'Nouveau', up: false });
+});
+
+test('goesUp: every set at the top of the range, as many sets as the objective, not bodyweight', () => {
+  const t = { sets: 3, repsMin: 8, repsMax: 12 };
+  assert.equal(goesUp(sets([30, 12], [30, 12], [30, 13]), t), true);
+  assert.equal(goesUp(sets([30, 12], [30, 12], [30, 11]), t), false);
+  assert.equal(goesUp(sets([30, 12], [30, 12]), t), false);
+  assert.equal(goesUp(sets([0, 15], [0, 15], [0, 15]), t), false);
+  assert.equal(goesUp(sets([20, 12]), null), true);
+  assert.equal(goesUp(sets([20, 11]), null), false);
+  assert.equal(goesUp([], t), false);
+});
+
+test('stepFor: dumbbells 2 kg, machines and pulleys 5 kg, everything else 2,5 kg', () => {
+  assert.equal(stepFor('incline_db', 'Développé incliné haltères'), 2);
+  assert.equal(stepFor('lateral_raise', 'Élévations latérales'), 2);
+  assert.equal(stepFor('c_1', 'Curl HALTÈRE maison'), 2);
+  assert.equal(stepFor('triceps_pushdown', 'Extensions triceps poulie (barre)'), 5);
+  assert.equal(stepFor('cable_lateral_raise', 'Élévations latérales à la poulie'), 5);
+  assert.equal(stepFor('pec_deck', 'Pec deck (machine)'), 5);
+  assert.equal(stepFor('hammer_wide_chest', 'Presse pectorale large (Hammer Strength)'), 5);
+  assert.equal(stepFor('face_pull', 'Face pull'), 5);
+  assert.equal(stepFor('ohp', 'Développé militaire'), 2.5);
+  assert.equal(stepFor('smith_bench', 'Développé couché à la Smith'), 2.5);
 });
 
 test('summary formats uniform and mixed sets', () => {
