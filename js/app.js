@@ -1,4 +1,4 @@
-import { num, best, sessionStats, records, lastSets, prefill, summary, muscleScores, level, bmi, weekly, restLeft, thisWeek, nextTemplate, byMuscle, setLine, primarySets } from './logic.js';
+import { num, best, sessionStats, records, lastSets, prefill, summary, muscleScores, level, bmi, weekly, restLeft, thisWeek, nextTemplate, byMuscle, setLine, primarySets, progress, goesUp, stepFor } from './logic.js';
 import { MUSCLES, EXERCISES, PROGRAMS } from './data.js';
 import { load, save, validateImport, getEx, uid, goalOf, SESSIONS_FILE, validateSessionsFile, mergeSessions } from './store.js';
 import { bodySVG } from './body.js';
@@ -25,6 +25,7 @@ const dayMs = iso => new Date(`${iso}T12:00`).getTime();
 const norm = s => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
 const exName = id => getEx(state, id)?.name ?? 'Exercice supprimé';
 const muscles = ids => ids.map(m => MUSCLES[m]).join(', ');
+const secs = id => /secondes/.test(exName(id)); // plank, farmer walk: their "reps" are seconds
 const stillPref = matchMedia('(prefers-reduced-motion: reduce)');
 // Exercise pictogram; custom exercises have none. No label = decorative (the name is already next to it).
 const pic = (id, cls, animate, label = '') => Object.hasOwn(MOVES, id)
@@ -148,10 +149,12 @@ V.session = () => {
   return `<div class="top row shead">${ring(c.exercises.length ? fin / c.exercises.length : 0, `${fin}/${c.exercises.length}`)}<div class="grow"><h1>${esc(c.name)}</h1><small id="elapsed">${dur(Date.now() - c.start)}</small></div><button class="primary sm" data-act="finish">Terminer</button></div>
 ${'wakeLock' in navigator ? '' : '<p class="hint">Astuce : règle « Verrouillage auto » sur « Jamais » pendant ta séance pour garder le chrono à l\'écran.</p>'}
 ${c.exercises.map((e, ei) => {
-    const last = summary(lastSets(e.ex, state.sessions));
+    const ls = lastSets(e.ex, state.sessions), last = summary(ls), more = secs(e.ex) ? '5 s' : '1 rep';
     const goal = e.target ? ` · <span class="nw">objectif ${e.target.sets}×${e.target.repsMin}–${e.target.repsMax}</span>` : '';
+    const tip = !ls.length ? '' : ls.every(x => x.w === 0) ? `vise ${more} de plus`
+      : goesUp(ls, e.target) ? `monte de ${inW(stepFor(e.ex, exName(e.ex)))} kg` : `même poids, vise ${more} de plus`;
     return `<div class="card"><div class="row">${pic(e.ex, 'thumb', true)}<button class="link grow left" data-act="exView" data-id="${esc(e.ex)}"><b>${esc(exName(e.ex))}</b></button><button class="icon danger" data-act="exRemove" data-ei="${ei}" aria-label="Retirer l'exercice">✕</button></div>
-<small>${last ? `Dernière fois : ${esc(last)}` : 'Première fois'}${goal}</small>
+<small>${last ? `Dernière fois : ${esc(last)}` : 'Première fois'}${goal}</small>${tip ? `<small class="tip">Conseil : ${tip}</small>` : ''}
 ${e.sets.map((s, si) => `<div class="set${s.done ? ' done' : ''}${ei === ce && si === cs ? ' cur' : ''}" data-ei="${ei}" data-si="${si}"><span class="n">${si + 1}</span>
 <label class="f"><input inputmode="decimal" data-ch="set" data-k="w" value="${esc(inW(s.w))}" placeholder="0" aria-label="Poids série ${si + 1}"><span>kg</span></label>
 <label class="f"><input inputmode="numeric" data-ch="set" data-k="r" value="${esc(s.r)}" aria-label="Répétitions série ${si + 1}"><span>reps</span></label>
@@ -185,8 +188,9 @@ function poster(s, latest) {
 ${rec.length ? `<p class="precs">🏆 Records : ${rec.map(r => esc(exName(r.ex))).join(', ')}</p>` : ''}
 <div class="pbody"><div>${bodySVG('front', lv)}<small>Face</small></div><div>${bodySVG('back', lv)}<small>Dos</small></div></div>
 <div class="legend"><span><i class="l1"></i>moins de 4 séries</span><span><i class="l2"></i>4–9</span><span><i class="l3"></i>10–14</span><span><i class="l4"></i>15 et +</span></div>
-<div class="pgrid">${cards.map((e, i) => { const l = setLine(e.sets); return `<article class="pcard"><div class="ph"><span>${i + 1}</span><b>${esc(exName(e.ex))}</b></div>
-${pic(e.ex, 'pdraw', true) || '<div class="pdraw"></div>'}<p class="pset"><span>${esc(l.reps)}</span><span>${esc(l.weight)}</span></p><small>${muscles(get(e.ex)?.primary ?? [])}</small></article>`; }).join('')}</div>
+<div class="pgrid">${cards.map((e, i) => { const l = setLine(e.sets), pg = progress(e.sets, lastSets(e.ex, state.sessions.filter(h => h.start < s.start)), secs(e.ex)); return `<article class="pcard"><div class="ph"><span>${i + 1}</span><b>${esc(exName(e.ex))}</b></div>
+${pic(e.ex, 'pdraw', true) || '<div class="pdraw"></div>'}<p class="pset"><span>${esc(l.reps)}</span><span>${esc(l.weight)}</span></p>
+<p class="pprog${pg.up ? ' up' : ''}">${esc(pg.text)}<span class="vh"> par rapport à la dernière fois</span></p><small>${muscles(get(e.ex)?.primary ?? [])}</small></article>`; }).join('')}</div>
 ${main.length ? `<h3>Muscles principaux ciblés</h3><ul class="pmus">${main.map(([m, n]) => `<li><i class="l${lv[m]}"></i><b>${MUSCLES[m]}</b><small>${n} série${n > 1 ? 's' : ''}</small></li>`).join('')}</ul>` : ''}</section>`;
 }
 
@@ -321,7 +325,7 @@ setInterval(tick, 250);
 
 // ---------- actions ----------
 const cur = () => state.current;
-const newSet = (ex, i, target) => ({ ...prefill(ex, i, state.sessions, target), done: false });
+const newSet = (ex, i, target) => ({ ...prefill(ex, i, state.sessions, target, stepFor(ex, exName(ex))), done: false });
 const rowOf = el => { const r = el.closest('.set'); return [r, +r.dataset.ei, +r.dataset.si]; };
 
 const A = {
