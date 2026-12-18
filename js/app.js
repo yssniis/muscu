@@ -1,7 +1,8 @@
 import { num, best, sessionStats, records, lastSets, prefill, summary, muscleScores, level, bmi, weekly, restLeft, thisWeek, nextTemplate, byMuscle, setLine, primarySets, progress, goesUp, stepFor } from './logic.js';
 import { MUSCLES, EXERCISES, PROGRAMS } from './data.js';
 import { load, save, validateImport, getEx, uid, goalOf, SESSIONS_FILE, validateSessionsFile, mergeSessions } from './store.js';
-import { bodySVG } from './body.js';
+import { bodySVG, zoneSVG } from './body.js';
+import { INFO, TYPES, SOURCES, zoneText } from './info.js';
 import { lineChart, barChart, ring, esc } from './charts.js';
 import { MOVES, moveSVG } from './moves.js';
 
@@ -25,6 +26,8 @@ const dayMs = iso => new Date(`${iso}T12:00`).getTime();
 const norm = s => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
 const exName = id => getEx(state, id)?.name ?? 'Exercice supprimé';
 const muscles = ids => ids.map(m => MUSCLES[m]).join(', ');
+const zoned = (id, m) => { const z = INFO[id]?.zones[m]; return MUSCLES[m] + (z ? ` (${zoneText(m, z)})` : ''); }; // "Pectoraux (haut)"
+const musclesZ = id => (getEx(state, id)?.primary ?? []).filter(m => MUSCLES[m]).map(m => zoned(id, m)).join(', ');
 const secs = id => /secondes/.test(exName(id)); // plank, farmer walk: their "reps" are seconds
 const stillPref = matchMedia('(prefers-reduced-motion: reduce)');
 // Exercise pictogram; custom exercises have none. No label = decorative (the name is already next to it).
@@ -190,7 +193,7 @@ ${rec.length ? `<p class="precs">🏆 Records : ${rec.map(r => esc(exName(r.ex))
 <div class="legend"><span><i class="l1"></i>moins de 4 séries</span><span><i class="l2"></i>4–9</span><span><i class="l3"></i>10–14</span><span><i class="l4"></i>15 et +</span></div>
 <div class="pgrid">${cards.map((e, i) => { const l = setLine(e.sets), pg = progress(e.sets, lastSets(e.ex, state.sessions.filter(h => h.start < s.start)), secs(e.ex), stepFor(e.ex, exName(e.ex)) < 0); return `<article class="pcard"><div class="ph"><span>${i + 1}</span><b>${esc(exName(e.ex))}</b></div>
 ${pic(e.ex, 'pdraw', true) || '<div class="pdraw"></div>'}<p class="pset"><span>${esc(l.reps)}</span><span>${esc(l.weight)}</span></p>
-<p class="pprog${pg.up ? ' up' : ''}">${esc(pg.text)}<span class="vh"> par rapport à la dernière fois</span></p><small>${muscles(get(e.ex)?.primary ?? [])}</small></article>`; }).join('')}</div>
+<p class="pprog${pg.up ? ' up' : ''}">${esc(pg.text)}<span class="vh"> par rapport à la dernière fois</span></p><small>${musclesZ(e.ex)}</small></article>`; }).join('')}</div>
 ${main.length ? `<h3>Muscles principaux ciblés</h3><ul class="pmus">${main.map(([m, n]) => `<li><i class="l${lv[m]}"></i><b>${MUSCLES[m]}</b><small>${n} série${n > 1 ? 's' : ''}</small></li>`).join('')}</ul>` : ''}</section>`;
 }
 
@@ -220,6 +223,23 @@ ${e.sets.map((x, si) => `<div class="set past done"><span class="n">${si + 1}</s
 <button class="danger-btn" data-act="delSession">Supprimer la séance</button>`;
 };
 
+// The exercise's muscles, written and drawn: main ones lime, helpers dark green, a worked zone cut out of its muscle.
+// Custom exercises have no info: their muscles are drawn whole.
+function xinfo(id, ex) {
+  const info = INFO[id], zones = info?.zones ?? {};
+  const main = ex.primary.filter(m => MUSCLES[m]), help = ex.secondary.filter(m => MUSCLES[m] && !main.includes(m));
+  if (!main.length && !help.length) return '';
+  const hl = {};
+  for (const [list, cls] of [[help, 'zs'], [main, 'zp']]) for (const m of list) for (const k of zones[m]?.map(z => `${m}.${z}`) ?? [m]) hl[k] = cls;
+  const label = side => `${side} : ${main.map(m => zoned(id, m)).join(', ')}${help.length ? ` ; aide : ${help.map(m => zoned(id, m)).join(', ')}` : ''}`;
+  const rows = [...main.map(m => ['zp', m, zoneText(m, zones[m]) || 'toute la zone']), ...help.map(m => ['zs', m, zones[m] ? `aide · ${zoneText(m, zones[m])}` : 'aide'])];
+  const [type, says] = TYPES[info?.type] ?? [];
+  return `<section class="xinfo">${type ? `<p class="xtype"><b>${type}</b>${says}</p>` : ''}
+<div class="xmaps"><div>${zoneSVG('front', hl, label('Face'))}<small>Face</small></div><div>${zoneSVG('back', hl, label('Dos'))}<small>Dos</small></div></div>
+<h2>Muscles ciblés</h2><ul class="xmus">${rows.map(([c, m, z]) => `<li><i class="${c}"></i><b>${MUSCLES[m]}</b><span>${z}</span></li>`).join('')}</ul>
+${info ? `<p class="xdesc">${esc(info.desc)}</p><p class="xsrc">Sources : ${info.src.map(k => `<a href="${SOURCES[k][1]}" target="_blank" rel="noopener">${esc(SOURCES[k][0])}</a>`).join(' · ')}</p>` : ''}</section>`;
+}
+
 V.exercise = () => {
   const id = ui.id, ex = getEx(state, id);
   const sorted = [...state.sessions].sort((a, b) => a.start - b.start);
@@ -230,7 +250,7 @@ V.exercise = () => {
   const recent = bests.slice(-10).reverse();
   return `<div class="top"><button class="link" data-act="back">‹ Retour</button></div><h1>${esc(ex?.name ?? 'Exercice supprimé')}</h1>
 ${pic(id, 'move-big', true, `Mouvement : ${ex?.name ?? ''}`)}
-${ex ? `<p class="muted">${muscles(ex.primary)}${ex.secondary.length ? ` · aussi : ${muscles(ex.secondary)}` : ''}</p>` : ''}
+${ex ? xinfo(id, ex) : ''}
 ${rec !== null ? `<div class="stats"><div><b>${kind === 'w' ? `${fmt1(rec)} kg` : rec}</b><small>${kind === 'w' ? 'Record (1RM estimé)' : 'Record (répétitions)'}</small></div><div><b>${bests.length}</b><small>Séances</small></div></div>` : ''}
 ${pts.length ? `<h2>${kind === 'w' ? '1RM estimé par séance' : 'Répétitions max par séance'}</h2>${lineChart(pts, { unit: kind === 'w' ? ' kg' : '' })}` : '<p class="muted">Pas encore de séance avec cet exercice.</p>'}
 ${ex ? `<label>Repos par défaut (secondes)<input inputmode="numeric" data-ch="exRest" value="${esc(ex.rest)}"></label>` : ''}
@@ -294,7 +314,7 @@ V.catalog = () => {
   const groups = exGroups(), [cat, es] = groups.find(([g]) => g === ui.cat) ?? groups[0];
   return `<h1>Exercices</h1>
 <div class="fchips" role="group" aria-label="Catégorie">${groups.map(([g]) => `<button data-act="cgrp" data-g="${g}" aria-pressed="${g === cat}">${g ? MUSCLES[g] : 'Autres'}</button>`).join('')}</div>
-<div class="cgrid">${es.map(e => `<button class="ccard" data-act="exView" data-id="${esc(e.id)}">${pic(e.id, 'cpic', true) || '<div class="cpic"></div>'}<b>${esc(e.name)}</b></button>`).join('')}</div>`;
+<div class="cgrid">${es.map(e => `<button class="ccard" data-act="exView" data-id="${esc(e.id)}">${pic(e.id, 'cpic', true) || '<div class="cpic"></div>'}<b>${esc(e.name)}</b>${INFO[e.id]?.zones[cat] ? `<small>Zone : ${zoneText(cat, INFO[e.id].zones[cat])}</small>` : ''}</button>`).join('')}</div>`;
 };
 
 // ---------- render ----------

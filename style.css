@@ -192,6 +192,25 @@ details summary::-webkit-details-marker { display: none; }
 .cpic { aspect-ratio: 6 / 5; }
 .cpic svg { display: block; width: 100%; height: 100%; }
 .ccard b { display: block; padding: 6px 6px 0; font-size: 14px; line-height: 1.25; }
+.ccard small { padding: 2px 6px 0; font-size: 12px; }
+
+/* Exercise page: its muscles written and drawn, its type, description and sources */
+.xinfo { background: var(--card); border-radius: 22px; padding: 14px 14px 12px; margin: 4px 0 14px; }
+.xtype { margin: 0 0 4px; color: var(--mu); font-size: 13px; }
+.xtype b { display: inline-block; margin-right: 6px; padding: 3px 10px; border-radius: 999px; background: var(--ac); color: var(--on-ac); font-size: 13px; }
+.xmaps { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-width: 300px; margin: 10px auto 0; }
+.xmaps small { text-align: center; }
+.xinfo h2 { font-size: 16px; margin: 12px 0 6px; }
+.xmus { list-style: none; margin: 0; padding: 0; }
+.xmus li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.xmus li:first-child { border-top: 0; }
+.xmus i { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+.xmus i.zp { background: var(--ac); } .xmus i.zs { background: #6f8f22; }
+.xmus b { font-weight: 600; min-width: 0; }
+.xmus span { margin-left: auto; color: var(--mu); font-size: 14px; text-align: right; }
+.xdesc { margin: 12px 0 6px; font-size: 15px; line-height: 1.45; }
+.xsrc { margin: 0; font-size: 12px; color: var(--mu); }
+.xsrc a { color: var(--ac); }
 
 /* Session poster: the body map is the one bold element, everything else stays quiet */
 .poster { background: var(--card); border-radius: 26px; padding: 18px 12px 14px; margin: 10px 0 6px; }
