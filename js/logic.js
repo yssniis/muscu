@@ -51,7 +51,7 @@ export function prefill(exId, index, history, item, step = 0) {
   const ls = lastSets(exId, history);
   if (!ls.length) return { w: '', r: item?.repsMin ?? 10 };
   const s = { ...ls[Math.min(index, ls.length - 1)] };
-  return step && s.w > 0 && goesUp(ls, item) ? { w: Math.round((s.w + step) * 100) / 100, r: item?.repsMin ?? 8 } : s;
+  return step && s.w > 0 && goesUp(ls, item) ? { w: Math.max(0, Math.round((s.w + step) * 100) / 100), r: item?.repsMin ?? 8 } : s;
 }
 
 const fr = n => String(n).replace('.', ',');
@@ -73,12 +73,14 @@ export function setLine(sets) {
 }
 
 // Fiche badge: what changed since the last time, the top weight first, then the best reps at that weight.
-export function progress(sets, prev, secs = false) {
+// lessIsMore: on an assisted machine the weight is the help, so the hardest set and the gain go the other way.
+export function progress(sets, prev, secs = false, lessIsMore = false) {
   if (!prev.length) return { text: 'Nouveau', up: false };
-  const topSet = xs => { const w = Math.max(...xs.map(s => s.w)); return [w, Math.max(...xs.filter(s => s.w === w).map(s => s.r))]; };
+  const pick = lessIsMore ? Math.min : Math.max;
+  const topSet = xs => { const w = pick(...xs.map(s => s.w)); return [w, Math.max(...xs.filter(s => s.w === w).map(s => s.r))]; };
   const [w, r] = topSet(sets), [pw, pr] = topSet(prev), dw = Math.round((w - pw) * 100) / 100, d = dw || r - pr, n = Math.abs(d);
   if (!d) return { text: 'Pareil', up: false };
-  return { text: `${d > 0 ? '+' : '−'}${dw ? `${fr(n)} kg` : `${n} ${secs ? 's' : n > 1 ? 'reps' : 'rep'}`}`, up: d > 0 };
+  return { text: `${d > 0 ? '+' : '−'}${dw ? `${fr(n)} kg` : `${n} ${secs ? 's' : n > 1 ? 'reps' : 'rep'}`}`, up: lessIsMore && dw ? d < 0 : d > 0 };
 }
 
 // Double progression: once every set reaches the top of the range (12 without an objective), the next session goes one step up.
@@ -87,11 +89,11 @@ export function goesUp(last, target) {
   return last.length >= t.sets && Math.max(...last.map(s => s.w)) > 0 && last.every(s => s.r >= t.repsMax);
 }
 
-// Usual load jump: dumbbells go by 2 kg, machines and pulleys by 5 kg, bars by 2,5 kg.
+// Usual load jump: dumbbells go by 2 kg, machines and pulleys by 5 kg, bars by 2,5 kg. Assisted machines go down: their weight is the help.
 const DUMBBELL = new Set(['lateral_raise', 'front_raise', 'rear_delt_fly', 'hammer_curl', 'overhead_ext', 'pullover', 'arnold_press', 'concentration_curl',
   'kickback', 'goblet_squat', 'farmer_walk', 'bulgarian_split', 'lunge', 'walking_lunge', 'step_up', 'chest_supported_row']);
 const PULLEY = new Set(['face_pull', 'lat_pulldown_close', 'rope_pushdown', 'pallof_press']);
-export const stepFor = (id, name) => (DUMBBELL.has(id) || /halt[eè]re/iu.test(name) ? 2 : PULLEY.has(id) || /machine|poulie|presse|hammer/iu.test(name) ? 5 : 2.5);
+export const stepFor = (id, name) => (/assist/iu.test(name) ? -5 : DUMBBELL.has(id) || /halt[eè]re/iu.test(name) ? 2 : PULLEY.has(id) || /machine|poulie|presse|hammer/iu.test(name) ? 5 : 2.5);
 
 // Done sets per primary muscle over one session, most first.
 export function primarySets(session, getEx) {

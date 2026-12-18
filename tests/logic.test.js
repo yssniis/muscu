@@ -71,6 +71,12 @@ test('prefill: once the objective is reached, each set goes one step up and back
   assert.deepEqual(prefill('bench', 0, h, t), { w: 60, r: 12 });
 });
 
+test('prefill: an assisted machine goes one step less help, never below none', () => {
+  const t = { sets: 2, repsMin: 8, repsMax: 12 }, at = w => [sess('assisted_pullup', [done(w, 12), done(w, 12)], now - DAY)];
+  assert.deepEqual(prefill('assisted_pullup', 0, at(30), t, -5), { w: 25, r: 8 });
+  assert.deepEqual(prefill('assisted_pullup', 0, at(2.5), t, -5), { w: 0, r: 8 });
+});
+
 const sets = (...xs) => xs.map(([w, r]) => ({ w, r }));
 
 test('progress: top weight first, then the best reps at that weight, against the last time', () => {
@@ -84,6 +90,12 @@ test('progress: top weight first, then the best reps at that weight, against the
   assert.deepEqual(progress(sets([0, 70]), sets([0, 60]), true), { text: '+10 s', up: true });
   assert.deepEqual(progress(sets([12.3, 8]), sets([10.1, 8])), { text: '+2,2 kg', up: true });
   assert.deepEqual(progress(sets([30, 8]), []), { text: 'Nouveau', up: false });
+});
+
+test('progress: on an assisted machine less help is the gain, and the hardest set is the one with the least help', () => {
+  assert.deepEqual(progress(sets([25, 8]), sets([30, 8]), false, true), { text: '−5 kg', up: true });
+  assert.deepEqual(progress(sets([35, 8]), sets([30, 8]), false, true), { text: '+5 kg', up: false });
+  assert.deepEqual(progress(sets([30, 12], [25, 7]), sets([25, 6]), false, true), { text: '+1 rep', up: true });
 });
 
 test('goesUp: every set at the top of the range, as many sets as the objective, not bodyweight', () => {
@@ -108,6 +120,8 @@ test('stepFor: dumbbells 2 kg, machines and pulleys 5 kg, everything else 2,5 kg
   assert.equal(stepFor('face_pull', 'Face pull'), 5);
   assert.equal(stepFor('ohp', 'Développé militaire'), 2.5);
   assert.equal(stepFor('smith_bench', 'Développé couché à la Smith'), 2.5);
+  assert.equal(stepFor('assisted_pullup', 'Tractions assistées (machine)'), -5);
+  assert.equal(stepFor('dip_machine', 'Dips assistés (machine)'), -5);
 });
 
 test('summary formats uniform and mixed sets', () => {

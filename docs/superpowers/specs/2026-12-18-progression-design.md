@@ -44,6 +44,10 @@
   - every name with "machine", "poulie", "presse" or "Hammer";
   - Face pull, Tirage vertical prise serrée, Extensions triceps à la corde and Pallof press.
 - **Everything else, 2,5 kg:** bars, Smith, and custom exercises without those words.
+- **Assisted machines** (Tractions assistées, Dips assistés: any name with "assist"): the weight is the help, so it works the other way.
+  - On the badge, less help is the gain: a lime "−5 kg".
+  - Once the objective is reached, the advice is "Conseil : baisse l'aide de 5 kg". The sets are filled in 5 kg lower, never below 0.
+  - The hardest set is the one with the least help.
 
 ## Constraints
 
