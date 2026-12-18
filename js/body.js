@@ -1,5 +1,7 @@
 // Stylized anatomical chart, viewBox 0 0 200 440. Each shape is drawn for the
 // left half only and mirrored around x = 100.
+import { esc } from './charts.js';
+
 const MIRROR = 'matrix(-1 0 0 1 200 0)';
 
 const SILHOUETTE = 'M100,58 L88,58 C88,68 86,74 80,78 C68,83 54,83 46,89 C36,96 33,110 34,124 L33,160 C32,175 30,185 28,195 C24,220 22,245 24,262 C22,272 19,284 23,294 C27,299 34,297 35,288 L38,262 C42,240 46,215 48,195 C51,170 54,145 58,124 C61,140 64,165 69,200 C67,210 65,218 63,228 C58,260 61,300 69,330 C72,352 67,376 73,400 L77,415 C69,421 67,431 77,433 L96,433 L96,415 C98,390 96,362 96,340 C98,318 99,290 100,256 Z';
@@ -37,13 +39,36 @@ const unique = paths => [...new Set(paths.map(p => p[0]))];
 export const FRONT = unique(FRONT_PATHS);
 export const BACK = unique(BACK_PATHS);
 
+const SIL = `<g class="sil"><ellipse cx="100" cy="35" rx="18" ry="23"/><path d="${SILHOUETTE}"/><path transform="${MIRROR}" d="${SILHOUETTE}"/></g>`;
+const both = (d, attrs) => `<path d="${d}" ${attrs}/><path transform="${MIRROR}" d="${d}" ${attrs}/>`; // a mirrored copy is clipped in its own (mirrored) space
+
 export function bodySVG(side, levels) {
   const paths = side === 'front' ? FRONT_PATHS : BACK_PATHS;
-  const shapes = paths.map(([m, d]) => {
-    const attrs = `data-m="${m}" class="m l${levels[m] ?? 0}"`;
-    return `<path d="${d}" ${attrs}/><path transform="${MIRROR}" d="${d}" ${attrs}/>`;
-  }).join('');
   return `<svg viewBox="0 0 200 440" class="body" role="img" aria-label="Corps, vue de ${side === 'front' ? 'face' : 'dos'}">`
-    + `<g class="sil"><ellipse cx="100" cy="35" rx="18" ry="23"/><path d="${SILHOUETTE}"/><path transform="${MIRROR}" d="${SILHOUETTE}"/></g>`
-    + shapes + '</svg>';
+    + SIL + paths.map(([m, d]) => both(d, `data-m="${m}" class="m l${levels[m] ?? 0}"`)).join('') + '</svg>';
+}
+
+// The part of a muscle an exercise works, as rectangles in left-half coordinates (see docs/exercices-sources.md).
+export const CUTS = {
+  pecs: { haut: { front: [[0, 0, 100, 107]] }, milieu: { front: [[0, 107, 100, 21]] }, bas: { front: [[0, 128, 100, 60]] } },
+  traps: { haut: { front: [[0, 0, 100, 100]], back: [[0, 0, 100, 94]] }, milieu: { back: [[0, 94, 100, 60]] } },
+  quads: { vastes: { front: [[0, 0, 71, 440], [80, 0, 20, 440], [0, 300, 100, 140]] } }, // all but the rectus femoris, the middle strip
+  glutes: { grand: { back: [[0, 242, 100, 60], [82, 0, 18, 242]] }, moyen: { back: [[0, 0, 82, 242]] } }, // moyen: the upper outer hip
+  calves: { soleaire: { front: [[0, 378, 100, 40]], back: [[0, 374, 100, 40]] } }, // below the gastrocnemius
+  forearms: { flech: { front: [[36, 0, 64, 440], [0, 232, 36, 208]] }, brachio: { front: [[0, 0, 36, 232]], back: [[0, 0, 36, 232]] } }, // brachio: the outer upper forearm
+};
+
+// hl: { muscle | 'muscle.zone': 'zp' (main) | 'zs' (helping) }. A zone draws its muscle again, clipped to its cut.
+export function zoneSVG(side, hl, label) {
+  const paths = side === 'front' ? FRONT_PATHS : BACK_PATHS;
+  let defs = '', cut = '';
+  for (const [key, cls] of Object.entries(hl)) {
+    const [m, z] = key.split('.'), rects = z && CUTS[m]?.[z]?.[side];
+    if (!rects) continue;
+    const id = `z${side[0]}-${m}-${z}`;
+    defs += `<clipPath id="${id}">${rects.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}</clipPath>`;
+    for (const [pm, d] of paths) if (pm === m) cut += both(d, `clip-path="url(#${id})" class="m ${cls}"`);
+  }
+  return `<svg viewBox="0 0 200 440" class="body" role="img" aria-label="${esc(label)}">${defs && `<defs>${defs}</defs>`}`
+    + SIL + paths.map(([m, d]) => both(d, `data-m="${m}" class="m ${hl[m] ?? 'z0'}"`)).join('') + cut + '</svg>';
 }

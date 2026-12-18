@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bodySVG, FRONT, BACK } from '../js/body.js';
+import { bodySVG, zoneSVG, CUTS, FRONT, BACK } from '../js/body.js';
 import { lineChart, barChart, ring } from '../js/charts.js';
 import { MUSCLES } from '../js/data.js';
 
@@ -68,4 +68,43 @@ test('the side of the shoulder shows on both views, as two shapes (left and righ
   assert.ok(FRONT.includes('delts_side') && BACK.includes('delts_side'));
   for (const side of ['front', 'back'])
     assert.equal(bodySVG(side, { delts_side: 3 }).match(/data-m="delts_side" class="m l3"/g)?.length, 2, side);
+});
+
+const count = (s, re) => (s.match(re) ?? []).length;
+
+test('zone chart: a whole muscle is coloured on both sides of the body', () => {
+  const svg = zoneSVG('front', { pecs: 'zp' }, 'x');
+  assert.equal(count(svg, /data-m="pecs" class="m zp"/g), 2);
+  assert.match(svg, /data-m="abs" class="m z0"/);
+});
+
+test('zone chart: a zone colours only its cut copy, the muscle itself stays grey', () => {
+  const svg = zoneSVG('front', { 'pecs.haut': 'zp', triceps: 'zs' }, 'x');
+  assert.match(svg, /<clipPath id="zf-pecs-haut">/);
+  assert.equal(count(svg, /clip-path="url\(#zf-pecs-haut\)" class="m zp"/g), 2);
+  assert.equal(count(svg, /data-m="pecs" class="m z0"/g), 2);
+  assert.equal(count(svg, /data-m="pecs" class="m z[ps]"/g), 0);
+});
+
+test("zone chart: a helping muscle's zone is dark green (zs), not lime", () => {
+  const svg = zoneSVG('back', { 'traps.haut': 'zs' }, 'x');
+  assert.equal(count(svg, /clip-path="url\(#zb-traps-haut\)" class="m zs"/g), 2);
+  assert.doesNotMatch(svg, /class="m zp"/);
+});
+
+test('zone chart: a zone not seen from this side draws nothing, the label is escaped', () => {
+  assert.doesNotMatch(zoneSVG('front', { 'traps.milieu': 'zp' }, 'x'), /clip-path|class="m zp"/);
+  const svg = zoneSVG('back', {}, '<b>');
+  assert.match(svg, /role="img" aria-label="&lt;b&gt;"/);
+  assert.ok(!svg.includes('<b>'));
+});
+
+test('every zone cut is seen from at least one side, as rectangles of 4 finite numbers', () => {
+  for (const [m, zones] of Object.entries(CUTS)) for (const [z, sides] of Object.entries(zones)) {
+    assert.ok(sides.front || sides.back, `${m}.${z}`);
+    for (const rects of [sides.front, sides.back].filter(Boolean)) {
+      assert.ok(Array.isArray(rects) && rects.length, `${m}.${z}`);
+      for (const r of rects) assert.ok(r.length === 4 && r.every(Number.isFinite), `${m}.${z}`);
+    }
+  }
 });

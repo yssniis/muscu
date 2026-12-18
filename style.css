@@ -99,6 +99,7 @@ label input { margin-top: 6px; }
 .m { stroke: var(--bg); stroke-width: 1.2; cursor: pointer; }
 .m.sel { stroke: #fff; stroke-width: 2; }
 .l0 { fill: var(--l0); } .l1 { fill: var(--l1); } .l2 { fill: var(--l2); } .l3 { fill: var(--l3); } .l4 { fill: var(--l4); }
+.z0 { fill: var(--l0); } .zp { fill: var(--ac); } .zs { fill: #6f8f22; }
 .mi { text-align: center; min-height: 24px; font-weight: 600; }
 .legend { display: flex; justify-content: center; gap: 12px; font-size: 12px; color: var(--mu); flex-wrap: wrap; margin: 8px 0; }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 4px; vertical-align: -2px; }
